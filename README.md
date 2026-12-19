@@ -7,10 +7,36 @@
 A desktop self-improvement app in C++17 — journaling, goal tracking, and habit
 streaks in one place, with everything saved to a local SQLite database.
 
+**A project by [Blessed0707](https://github.com/Blessed0707).**
+
 Built with [Dear ImGui](https://github.com/ocornut/imgui) and
 [GLFW](https://github.com/glfw/glfw) for the interface, and
 [SQLiteCpp](https://github.com/SRombauts/SQLiteCpp) for storage. No server, no
 account, no network — the database is a file on your machine.
+
+---
+
+## Download
+
+Grab the latest build from the
+[**Releases page**](https://github.com/Blessed0707/LifeStructure/releases/latest)
+— no compiler needed.
+
+| Your machine | File |
+|---|---|
+| Mac, Apple Silicon (M1 and later) | `LifeStructure-macOS-arm64.zip` |
+| Mac, Intel | `LifeStructure-macOS-x86_64.zip` |
+| Linux, 64-bit | `LifeStructure-linux-x86_64.tar.gz` |
+
+**macOS** — unzip, drag `LifeStructure.app` to Applications, then **right-click
+it and choose Open** the first time. A plain double-click is refused because
+the app is not signed with a paid Apple Developer certificate; right-click →
+Open gives the same warning with an Open button on it. Once only.
+
+**Linux** — extract and run the executable inside. Keep the `assets` folder
+beside it, which is where the app loads its fonts from.
+
+Prefer to build it yourself? See [Building](#building) below.
 
 ---
 
@@ -31,7 +57,9 @@ reward, and write in what that reward is. Then tick it off each day:
 - **Best streak** and total days completed
 - A progress bar toward the reward, and a "Reward earned" state once the target
   is hit
-- The last seven days as a row of boxes, hover for the date
+- Thirteen weeks of history as a weekday-by-week grid, with today ringed and a
+  tooltip on every day
+- A thirty-day completion rate alongside the streak figures
 
 Every tick-off is stored as its own dated row, so history is real — streaks are
 computed from it rather than kept as a counter that can't be audited.
@@ -244,6 +272,20 @@ Honest about what is not done:
 
 ---
 
+## Author
+
+LifeStructure is written and maintained by
+**[Blessed0707](https://github.com/Blessed0707)**.
+
+Issues and suggestions are welcome on the
+[issue tracker](https://github.com/Blessed0707/LifeStructure/issues).
+
+---
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Copyright © 2026 Blessed0707.
+
+The bundled [Chivo](https://fonts.google.com/specimen/Chivo) typeface is used
+under the SIL Open Font License; its licence travels with the font files in
+`assets/fonts/Chivo/OFL.txt`.

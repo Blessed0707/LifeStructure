@@ -1,0 +1,89 @@
+name: release
+
+# Publishes downloadable builds. Pushing a tag like v1.0.0 builds on each
+# platform and attaches the results to a GitHub Release.
+#
+# workflow_dispatch is here so a release can be rebuilt from the Actions tab
+# without inventing a new tag.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macos-14 runners are Apple Silicon, macos-13 are Intel. Building on
+          # both means neither kind of Mac has to run under translation.
+          - os: macos-14
+            label: macOS (Apple Silicon)
+          - os: macos-13
+            label: macOS (Intel)
+          - os: ubuntu-22.04
+            label: Linux (x86_64)
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # GLFW needs the X11/Wayland and OpenGL development headers to build.
+      # macOS already has its own windowing frameworks.
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libxkbcommon-dev libwayland-dev pkg-config
+
+      - name: Build and package
+        run: ./scripts/package.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: package
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download every platform's package
+        uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          # Creating fails harmlessly if the release already exists, which is
+          # what happens when a build is re-run from the Actions tab.
+          gh release create "$TAG" \
+            --title "LifeStructure $TAG" \
+            --notes-file .github/RELEASE_NOTES.md \
+            || echo "Release already exists; uploading assets to it."
+
+          # --clobber replaces an asset of the same name rather than erroring.
+          gh release upload "$TAG" downloads/* --clobber

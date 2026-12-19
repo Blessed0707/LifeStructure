@@ -1,5 +1,10 @@
 build/
 
+# scripts/package.sh writes these: a Release build tree and the packaged
+# downloads. The packages belong on a GitHub Release, not in the repository.
+build-release/
+dist/
+
 # No longer written -- GuiApp sets io.IniFilename to null -- but old copies
 # may still be lying around.
 imgui.ini
