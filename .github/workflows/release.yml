@@ -25,12 +25,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macos-14 runners are Apple Silicon, macos-13 are Intel. Building on
-          # both means neither kind of Mac has to run under translation.
-          - os: macos-14
-            label: macOS (Apple Silicon)
-          - os: macos-13
-            label: macOS (Intel)
+          # One macOS job, not two: package.sh builds a universal binary
+          # carrying both arm64 and x86_64, so a single download serves Apple
+          # Silicon and Intel Macs alike. Intel runners are also being retired,
+          # and jobs asking for one sit queued.
+          - os: macos-latest
+            label: macOS (universal)
           - os: ubuntu-22.04
             label: Linux (x86_64)
 

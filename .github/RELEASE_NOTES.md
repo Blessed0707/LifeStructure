@@ -6,12 +6,11 @@ in SQLite — nothing is uploaded anywhere, and there is no account to make.
 
 | Your machine | File |
 |---|---|
-| Mac, Apple Silicon (M1 and later) | `LifeStructure-macOS-arm64.zip` |
-| Mac, Intel | `LifeStructure-macOS-x86_64.zip` |
+| Mac (Apple Silicon or Intel) | `LifeStructure-macOS-universal.zip` |
 | Linux, 64-bit | `LifeStructure-linux-x86_64.tar.gz` |
 
-Not sure which Mac you have? Apple menu → About This Mac. "Apple M1" or later
-means Apple Silicon.
+The Mac download is a universal build, so it runs natively on both Apple
+Silicon and Intel — there is nothing to choose between.
 
 ## Running it
 

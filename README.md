@@ -24,8 +24,7 @@ Grab the latest build from the
 
 | Your machine | File |
 |---|---|
-| Mac, Apple Silicon (M1 and later) | `LifeStructure-macOS-arm64.zip` |
-| Mac, Intel | `LifeStructure-macOS-x86_64.zip` |
+| Mac (Apple Silicon or Intel) | `LifeStructure-macOS-universal.zip` |
 | Linux, 64-bit | `LifeStructure-linux-x86_64.tar.gz` |
 
 **macOS** — unzip, drag `LifeStructure.app` to Applications, then **right-click

@@ -19,8 +19,20 @@ BUILD="${1:-$ROOT/build-release}"
 DIST="$ROOT/dist"
 ARCH="$(uname -m)"
 
+CMAKE_ARGS=(-DCMAKE_BUILD_TYPE=Release)
+
+# One universal binary covers both kinds of Mac, which beats shipping two
+# downloads and asking people which processor they have. It also avoids
+# depending on Intel runners in CI, which are being retired.
+if [ "$(uname -s)" = "Darwin" ]; then
+    # Quoted: the semicolon is CMake's list separator, and unquoted it would
+    # end the shell command instead.
+    CMAKE_ARGS+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64")
+    ARCH="universal"
+fi
+
 echo "==> Building Release into $BUILD"
-cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release
+cmake -S "$ROOT" -B "$BUILD" "${CMAKE_ARGS[@]}"
 cmake --build "$BUILD" --parallel
 
 echo "==> Running checks"
