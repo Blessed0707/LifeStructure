@@ -2,6 +2,8 @@ LifeStructure is a self-improvement desktop app: a daily habit tracker with
 streaks and rewards, a goals list, and a journal. Everything is stored locally
 in SQLite — nothing is uploaded anywhere, and there is no account to make.
 
+Designed and built by **[Blessed0707](https://github.com/Blessed0707)**.
+
 ## Download
 
 | Your machine | File |
