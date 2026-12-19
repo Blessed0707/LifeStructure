@@ -14,11 +14,24 @@ include(FetchContent)
 # ============================================================
 # NEW: Pull in SQLiteCpp for database storage
 # ============================================================
+# 3.4.0 rather than 3.3.1: the older headers use uint32_t without including
+# <cstdint>. libc++ on macOS happens to pull it in anyway, so the build is
+# fine here, but libstdc++ 13 stopped doing that and every Linux build failed
+# with "'uint32_t' does not name a type". 3.4.0 adds the include.
 FetchContent_Declare(
     SQLiteCpp
     GIT_REPOSITORY https://github.com/SRombauts/SQLiteCpp.git
-    GIT_TAG 3.3.1
+    GIT_TAG 3.4.0
 )
+
+# SQLiteCpp lints itself with a bundled copy of cpplint.py on every build.
+# That script imports sre_compile, which was removed in Python 3.13, so on any
+# machine with a current Python the dependency fails to build for a reason
+# that has nothing to do with this project. We are not editing SQLiteCpp, so
+# its style checks are not ours to run.
+set(SQLITECPP_RUN_CPPLINT OFF CACHE BOOL "" FORCE)
+set(SQLITECPP_RUN_CPPCHECK OFF CACHE BOOL "" FORCE)
+
 FetchContent_MakeAvailable(SQLiteCpp)
 
 
