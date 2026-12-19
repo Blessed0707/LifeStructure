@@ -23,9 +23,8 @@ struct HabitCompletion
     std::string doneOn;
 
     HabitCompletion() = default;
-    HabitCompletion(int id, int habitId, std::string doneOn):
-        id(id),
-        habitId(habitId),
-        doneOn(std::move(doneOn))
-    {}
+    HabitCompletion(int id, int habitId, std::string doneOn)
+        : id(id), habitId(habitId), doneOn(std::move(doneOn))
+    {
+    }
 };

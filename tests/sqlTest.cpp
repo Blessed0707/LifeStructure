@@ -156,8 +156,8 @@ void streakChecks()
           "a habit with no completions has no streak");
 
     //Five in a row ending today: the reward case the user asked for.
-    const std::vector<std::string> fiveInARow = {
-        "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09", "2026-08-10"};
+    const std::vector<std::string> fiveInARow = {"2026-08-06", "2026-08-07", "2026-08-08",
+                                                 "2026-08-09", "2026-08-10"};
     HabitStats five = computeStats(fiveInARow, today);
     check(five.currentStreak == 5, "five consecutive days give a streak of five");
     check(five.longestStreak == 5, "and that is also the best run");
@@ -165,8 +165,7 @@ void streakChecks()
 
     //Not yet ticked off today. The streak earned up to yesterday must survive,
     //otherwise every habit would appear broken each morning.
-    const std::vector<std::string> throughYesterday = {
-        "2026-08-07", "2026-08-08", "2026-08-09"};
+    const std::vector<std::string> throughYesterday = {"2026-08-07", "2026-08-08", "2026-08-09"};
     check(computeStats(throughYesterday, today).currentStreak == 3,
           "an unfinished today keeps yesterday's streak");
 
@@ -174,34 +173,31 @@ void streakChecks()
     const std::vector<std::string> stale = {"2026-08-06", "2026-08-07"};
     check(computeStats(stale, today).currentStreak == 0,
           "missing both today and yesterday breaks the streak");
-    check(computeStats(stale, today).longestStreak == 2,
-          "but the best run is remembered");
+    check(computeStats(stale, today).longestStreak == 2, "but the best run is remembered");
 
     //A gap splits the runs; the best run is not the most recent one.
-    const std::vector<std::string> gapped = {
-        "2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", //run of 4
-        "2026-08-09", "2026-08-10"};                            //run of 2, current
+    const std::vector<std::string> gapped = {"2026-08-01", "2026-08-02",
+                                             "2026-08-03", "2026-08-04",  //run of 4
+                                             "2026-08-09", "2026-08-10"}; //run of 2, current
     HabitStats gap = computeStats(gapped, today);
     check(gap.currentStreak == 2, "a gap limits the current streak");
     check(gap.longestStreak == 4, "the best run survives the gap");
     check(gap.totalCompletions == 6, "every day still counts toward the total");
 
     //Duplicates must not inflate anything.
-    const std::vector<std::string> duplicated = {
-        "2026-08-09", "2026-08-10", "2026-08-10", "2026-08-09"};
+    const std::vector<std::string> duplicated = {"2026-08-09", "2026-08-10", "2026-08-10",
+                                                 "2026-08-09"};
     HabitStats dupes = computeStats(duplicated, today);
     check(dupes.currentStreak == 2, "a duplicate day does not inflate the streak");
     check(dupes.totalCompletions == 2, "nor the total");
 
     //Order of input must not matter.
-    const std::vector<std::string> shuffled = {
-        "2026-08-10", "2026-08-07", "2026-08-09", "2026-08-08", "2026-08-06"};
-    check(computeStats(shuffled, today).currentStreak == 5,
-          "unsorted input gives the same answer");
+    const std::vector<std::string> shuffled = {"2026-08-10", "2026-08-07", "2026-08-09",
+                                               "2026-08-08", "2026-08-06"};
+    check(computeStats(shuffled, today).currentStreak == 5, "unsorted input gives the same answer");
 
     //A streak that runs across a month boundary.
-    const std::vector<std::string> acrossMonths = {
-        "2026-07-30", "2026-07-31", "2026-08-01"};
+    const std::vector<std::string> acrossMonths = {"2026-07-30", "2026-07-31", "2026-08-01"};
     check(computeStats(acrossMonths, "2026-08-01").currentStreak == 3,
           "a streak spans a month boundary");
 }
@@ -404,7 +400,8 @@ int main(int argc, char** argv)
     habitTrackingChecks();
     formattingChecks();
 
-    std::cout << "\n" << (failures == 0 ? "All checks passed." : "Some checks FAILED.") << std::endl;
+    std::cout << "\n"
+              << (failures == 0 ? "All checks passed." : "Some checks FAILED.") << std::endl;
 
     if (!checksOnly)
     {

@@ -21,12 +21,10 @@ template <typename T>
 class Table
 {
 public:
-    explicit Table(SQLite::Database& db):
-        db(db),
-        tableName(EntryMapping<T>::table)
+    explicit Table(SQLite::Database& db) : db(db), tableName(EntryMapping<T>::table)
     {
-        db.exec("CREATE TABLE IF NOT EXISTS " + tableName +
-                " (id INTEGER PRIMARY KEY, " + EntryMapping<T>::schema + ")");
+        db.exec("CREATE TABLE IF NOT EXISTS " + tableName + " (id INTEGER PRIMARY KEY, " +
+                EntryMapping<T>::schema + ")");
         addMissingColumns();
         std::cout << "Table " << tableName << " initialized." << std::endl;
     }
@@ -60,9 +58,8 @@ bool Table<T>::insert(T& entry)
     try
     {
         const std::string columns = EntryMapping<T>::columns;
-        SQLite::Statement statement(db,
-            "INSERT INTO " + tableName + " (" + columns + ") VALUES (" +
-            placeholdersFor(columns) + ")");
+        SQLite::Statement statement(db, "INSERT INTO " + tableName + " (" + columns + ") VALUES (" +
+                                            placeholdersFor(columns) + ")");
 
         EntryMapping<T>::bind(statement, entry);
 
@@ -95,8 +92,8 @@ bool Table<T>::load(std::vector<T>& out)
     {
         //Columns are named rather than using SELECT *, so adding a column later
         //cannot silently shift what getColumn(n) returns.
-        SQLite::Statement query(db,
-            "SELECT id, " + std::string(EntryMapping<T>::columns) + " FROM " + tableName);
+        SQLite::Statement query(db, "SELECT id, " + std::string(EntryMapping<T>::columns) +
+                                        " FROM " + tableName);
 
         while (query.executeStep())
         {
@@ -171,8 +168,8 @@ void Table<T>::addMissingColumns()
             if (std::find(existing.begin(), existing.end(), columnName) == existing.end())
             {
                 db.exec("ALTER TABLE " + tableName + " ADD COLUMN " + definition);
-                std::cout << "Added missing column '" << columnName
-                          << "' to " << tableName << "." << std::endl;
+                std::cout << "Added missing column '" << columnName << "' to " << tableName << "."
+                          << std::endl;
             }
         }
     }

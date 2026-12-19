@@ -3,7 +3,6 @@
 #include <iostream>
 #include <string>
 
-
 //storage class will hold the database
 //and control access to it
 class Storage
@@ -11,14 +10,9 @@ class Storage
 private:
     SQLite::Database db;
 
-
 public:
     //Storage constructor initializes the database
-    Storage(std::string dbPath): 
-    db(dbPath,SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE)
-    {
-    }
+    Storage(std::string dbPath) : db(dbPath, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE) {}
 
-    SQLite::Database& getDB() {return db;}
-
+    SQLite::Database& getDB() { return db; }
 };

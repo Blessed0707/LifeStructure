@@ -2,17 +2,12 @@
 #include <iostream>
 #include <utility>
 
-HabitEntry::HabitEntry(int id,
-                       std::string content,
-                       std::string time,
-                       std::string habitName,
-                       int targetStreak,
-                       std::string reward):
-    Entry(id, std::move(content), std::move(time)),
-    habitName(std::move(habitName)),
-    targetStreak(targetStreak),
-    reward(std::move(reward))
-{}
+HabitEntry::HabitEntry(int id, std::string content, std::string time, std::string habitName,
+                       int targetStreak, std::string reward)
+    : Entry(id, std::move(content), std::move(time)), habitName(std::move(habitName)),
+      targetStreak(targetStreak), reward(std::move(reward))
+{
+}
 
 void HabitEntry::display() const
 {

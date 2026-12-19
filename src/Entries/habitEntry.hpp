@@ -23,12 +23,8 @@ struct HabitEntry : Entry
     std::string reward;
 
     HabitEntry() = default;
-    HabitEntry(int id,
-               std::string content,
-               std::string time,
-               std::string habitName = "",
-               int targetStreak = 5,
-               std::string reward = "");
+    HabitEntry(int id, std::string content, std::string time, std::string habitName = "",
+               int targetStreak = 5, std::string reward = "");
 
     //Terminal UI display
     void display() const;

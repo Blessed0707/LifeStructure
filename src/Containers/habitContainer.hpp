@@ -24,10 +24,10 @@
 class HabitContainer : public EntryFeature<HabitEntry>
 {
 public:
-    HabitContainer(Table<HabitEntry>& habits, Table<HabitCompletion>& completions):
-        EntryFeature<HabitEntry>(habits),
-        completionStore(completions)
-    {}
+    HabitContainer(Table<HabitEntry>& habits, Table<HabitCompletion>& completions)
+        : EntryFeature<HabitEntry>(habits), completionStore(completions)
+    {
+    }
 
     std::string name() const override;
 

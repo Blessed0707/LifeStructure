@@ -23,8 +23,8 @@ struct EntryMapping; //deliberately left undefined: a missing specialization is 
 template <>
 struct EntryMapping<GoalEntry>
 {
-    static constexpr const char* table   = "Goals";
-    static constexpr const char* schema  = "content TEXT, time TEXT, goalName TEXT";
+    static constexpr const char* table = "Goals";
+    static constexpr const char* schema = "content TEXT, time TEXT, goalName TEXT";
     static constexpr const char* columns = "content, time, goalName";
 
     static void bind(SQLite::Statement& statement, const GoalEntry& entry)
@@ -37,18 +37,16 @@ struct EntryMapping<GoalEntry>
     static GoalEntry fromRow(SQLite::Statement& query)
     {
         //Column 0 is always the id; the rest follow 'columns' in order.
-        return GoalEntry(query.getColumn(0).getInt(),
-                         query.getColumn(1).getString(),
-                         query.getColumn(2).getString(),
-                         query.getColumn(3).getString());
+        return GoalEntry(query.getColumn(0).getInt(), query.getColumn(1).getString(),
+                         query.getColumn(2).getString(), query.getColumn(3).getString());
     }
 };
 
 template <>
 struct EntryMapping<JournalEntry>
 {
-    static constexpr const char* table   = "Journal";
-    static constexpr const char* schema  = "content TEXT, mood TEXT, time TEXT";
+    static constexpr const char* table = "Journal";
+    static constexpr const char* schema = "content TEXT, mood TEXT, time TEXT";
     static constexpr const char* columns = "content, mood, time";
 
     static void bind(SQLite::Statement& statement, const JournalEntry& entry)
@@ -60,8 +58,7 @@ struct EntryMapping<JournalEntry>
 
     static JournalEntry fromRow(SQLite::Statement& query)
     {
-        return JournalEntry(query.getColumn(0).getInt(),
-                            query.getColumn(1).getString(),
+        return JournalEntry(query.getColumn(0).getInt(), query.getColumn(1).getString(),
                             stringToMood(query.getColumn(2).getString()),
                             query.getColumn(3).getString());
     }
@@ -77,9 +74,9 @@ struct EntryMapping<JournalEntry>
 template <>
 struct EntryMapping<HabitEntry>
 {
-    static constexpr const char* table   = "Habits";
-    static constexpr const char* schema  = "content TEXT, time TEXT, habitName TEXT, "
-                                           "targetStreak INTEGER, reward TEXT";
+    static constexpr const char* table = "Habits";
+    static constexpr const char* schema = "content TEXT, time TEXT, habitName TEXT, "
+                                          "targetStreak INTEGER, reward TEXT";
     static constexpr const char* columns = "content, time, habitName, targetStreak, reward";
 
     static void bind(SQLite::Statement& statement, const HabitEntry& entry)
@@ -93,20 +90,17 @@ struct EntryMapping<HabitEntry>
 
     static HabitEntry fromRow(SQLite::Statement& query)
     {
-        return HabitEntry(query.getColumn(0).getInt(),
-                          query.getColumn(1).getString(),
-                          query.getColumn(2).getString(),
-                          query.getColumn(3).getString(),
-                          query.getColumn(4).getInt(),
-                          query.getColumn(5).getString());
+        return HabitEntry(query.getColumn(0).getInt(), query.getColumn(1).getString(),
+                          query.getColumn(2).getString(), query.getColumn(3).getString(),
+                          query.getColumn(4).getInt(), query.getColumn(5).getString());
     }
 };
 
 template <>
 struct EntryMapping<HabitCompletion>
 {
-    static constexpr const char* table   = "HabitCompletions";
-    static constexpr const char* schema  = "habitId INTEGER, doneOn TEXT";
+    static constexpr const char* table = "HabitCompletions";
+    static constexpr const char* schema = "habitId INTEGER, doneOn TEXT";
     static constexpr const char* columns = "habitId, doneOn";
 
     static void bind(SQLite::Statement& statement, const HabitCompletion& entry)
@@ -117,8 +111,7 @@ struct EntryMapping<HabitCompletion>
 
     static HabitCompletion fromRow(SQLite::Statement& query)
     {
-        return HabitCompletion(query.getColumn(0).getInt(),
-                               query.getColumn(1).getInt(),
+        return HabitCompletion(query.getColumn(0).getInt(), query.getColumn(1).getInt(),
                                query.getColumn(2).getString());
     }
 };

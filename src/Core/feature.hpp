@@ -36,10 +36,7 @@ public:
     virtual void render() = 0;
 
     //Refreshes the feature's in-memory entries from the database.
-    virtual bool loadStorage()
-    {
-        return false;
-    }
+    virtual bool loadStorage() { return false; }
 
     //called in GuiApp addFeature()
     //Allows for fonts to be used in all features

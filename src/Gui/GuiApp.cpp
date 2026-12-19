@@ -10,9 +10,9 @@ constexpr float kSidebarWidth = 240.0f;
 
 //Font sizes in layout units. They are multiplied by the display scale when
 //loaded so the glyphs are rasterised at full resolution.
-constexpr float kBodySize   = 16.0f;
+constexpr float kBodySize = 16.0f;
 constexpr float kHeaderSize = 22.0f;
-constexpr float kTitleSize  = 30.0f;
+constexpr float kTitleSize = 30.0f;
 
 } // namespace
 
@@ -29,7 +29,7 @@ GuiApp::GuiApp()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // required on macOS
-    glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE); // open maximized to fill the screen
+    glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);           // open maximized to fill the screen
 
     //Ask for a real-resolution framebuffer on Retina displays rather than a
     //scaled-up low-resolution one.
@@ -69,9 +69,12 @@ GuiApp::GuiApp()
     // ---- 4. Fonts ----
     //Rasterised at the display scale, then scaled back down for layout. This is
     //what makes text crisp on a Retina screen instead of soft and undersized.
-    fontBody   = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Regular.ttf", kBodySize * dpiScale);
-    fontHeader = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Regular.ttf", kHeaderSize * dpiScale);
-    fontTitle  = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Bold.ttf", kTitleSize * dpiScale);
+    fontBody = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Regular.ttf",
+                                            kBodySize * dpiScale);
+    fontHeader = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Regular.ttf",
+                                              kHeaderSize * dpiScale);
+    fontTitle = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Bold.ttf",
+                                             kTitleSize * dpiScale);
 
     if (fontBody == nullptr || fontHeader == nullptr || fontTitle == nullptr)
     {
@@ -147,8 +150,7 @@ void GuiApp::renderSidebar()
         ImGui::PushID(i);
 
         const bool isActive = (i == activeScreen);
-        if (ImGui::Selectable(features[i]->name().c_str(), isActive,
-                              ImGuiSelectableFlags_None,
+        if (ImGui::Selectable(features[i]->name().c_str(), isActive, ImGuiSelectableFlags_None,
                               ImVec2(0, 34)))
         {
             if (!isActive)
@@ -196,15 +198,11 @@ void GuiApp::renderFrame()
     ImGui::SetNextWindowPos(viewport->WorkPos);
     ImGui::SetNextWindowSize(viewport->WorkSize);
 
-    const ImGuiWindowFlags rootFlags =
-        ImGuiWindowFlags_NoTitleBar |
-        ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoBringToFrontOnFocus |
-        ImGuiWindowFlags_NoNavFocus |
-        ImGuiWindowFlags_NoScrollbar |
-        ImGuiWindowFlags_NoScrollWithMouse;
+    const ImGuiWindowFlags rootFlags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+                                       ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
+                                       ImGuiWindowFlags_NoBringToFrontOnFocus |
+                                       ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoScrollbar |
+                                       ImGuiWindowFlags_NoScrollWithMouse;
 
     //The root window is only a container; its children carry the padding.
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));

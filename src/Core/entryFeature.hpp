@@ -163,8 +163,7 @@ void EntryFeature<T>::render()
     {
         if (entryContainer.empty())
         {
-            theme::mutedText("Nothing here yet. Add your first %s above.",
-                             entryNoun().c_str());
+            theme::mutedText("Nothing here yet. Add your first %s above.", entryNoun().c_str());
         }
 
         for (const T& entry : entryContainer)

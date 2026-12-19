@@ -2,18 +2,18 @@
 #include <iostream>
 #include <utility>
 
-JournalEntry::JournalEntry(int id, std::string content, Mood mood, std::string time):
-    Entry(id, std::move(content), std::move(time)),
-    mood(mood)
-{}
+JournalEntry::JournalEntry(int id, std::string content, Mood mood, std::string time)
+    : Entry(id, std::move(content), std::move(time)), mood(mood)
+{
+}
 
 std::string moodToString(Mood m)
 {
     switch (m)
     {
-        case Mood::Happy:   return "Happy";
+        case Mood::Happy: return "Happy";
         case Mood::Neutral: return "Neutral";
-        case Mood::Sad:     return "Sad";
+        case Mood::Sad: return "Sad";
     }
     return "Unknown";
 }

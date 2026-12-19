@@ -2,10 +2,10 @@
 #include <iostream>
 #include <utility>
 
-GoalEntry::GoalEntry(int id, std::string content, std::string time, std::string goalName):
-    Entry(id, std::move(content), std::move(time)),
-    goalName(std::move(goalName))
-{}
+GoalEntry::GoalEntry(int id, std::string content, std::string time, std::string goalName)
+    : Entry(id, std::move(content), std::move(time)), goalName(std::move(goalName))
+{
+}
 
 void GoalEntry::display() const
 {

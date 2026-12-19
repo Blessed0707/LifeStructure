@@ -12,7 +12,6 @@ std::string JournalContainer::title() const
     return "Welcome to your Journal";
 }
 
-
 // ---------------------------------------------------------------------------
 // GUI hooks: the parts EntryFeature cannot know about
 // ---------------------------------------------------------------------------
@@ -27,7 +26,8 @@ void JournalContainer::drawEditor()
     journalDescripion += "Organize Your Thoughts\n";
     journalDescripion += "Improve Your Life!";
 
-    ImGui::InputTextMultiline(journalDescripion.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer));
+    ImGui::InputTextMultiline(journalDescripion.c_str(), contentBuffer,
+                              IM_ARRAYSIZE(contentBuffer));
 
     ImGui::Separator();
     ImGui::Text("Mood:");
@@ -51,11 +51,11 @@ void JournalContainer::clearEditor()
 
 void JournalContainer::drawEntry(const JournalEntry& entry)
 {
-    ImGui::TextWrapped("%s", entry.content.c_str()); // wraps long text instead of overflowing sideways
+    ImGui::TextWrapped("%s",
+                       entry.content.c_str()); // wraps long text instead of overflowing sideways
     ImGui::Text("Mood: %s", moodToString(entry.mood).c_str());
     ImGui::Text("Time: %s", entry.time.c_str());
 }
-
 
 // ---------------------------------------------------------------------------
 // Terminal UI: Journal only, so it is not pushed into EntryFeature
@@ -102,7 +102,8 @@ JournalEntry JournalContainer::createFromUserInput()
     int choice = getValidatedInt("Choice:\n>", 1, 3);
 
     Mood mood;
-    switch (choice) {
+    switch (choice)
+    {
         case 1: mood = Mood::Happy; break;
         case 2: mood = Mood::Neutral; break;
         case 3: mood = Mood::Sad; break;
@@ -112,7 +113,6 @@ JournalEntry JournalContainer::createFromUserInput()
     //id 0 means "not saved yet" -- saveEntry() fills in the real one.
     return JournalEntry(0, content, mood, currentTimeString());
 }
-
 
 void JournalContainer::menu()
 {
@@ -142,7 +142,6 @@ void JournalContainer::menu()
 
     } while (choice != 9);
 }
-
 
 void JournalContainer::displayEntries()
 {

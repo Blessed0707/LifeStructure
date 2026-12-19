@@ -18,21 +18,19 @@
 */
 class TermUI
 {
-    private:
+private:
     time_t timestamp;
     int userInput;
-    std::vector<std::unique_ptr<Feature>> features;//Holds pointers to any feature derived class
-    
-    public:
+    std::vector<std::unique_ptr<Feature>> features; //Holds pointers to any feature derived class
+
+public:
     TermUI(int userInput = 0);
     ~TermUI() = default;
     void displayMenu();
     void userInputScanner();
-    int getUserInput()const;
+    int getUserInput() const;
 
     void addFeature(std::unique_ptr<Feature> feature);
-    
+
     void tuiJEC(JournalContainer& JC);
-    
-    
 };

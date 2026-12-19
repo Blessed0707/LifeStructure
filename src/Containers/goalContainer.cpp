@@ -30,7 +30,8 @@ void GoalContainer::drawEditor()
     std::string description = "Write Your Life Goals\n\n";
     description += "Aim High\n";
     description += "Achieve Higher";
-    ImGui::InputTextMultiline(description.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer), ImVec2(400, 100));
+    ImGui::InputTextMultiline(description.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer),
+                              ImVec2(400, 100));
 }
 
 GoalEntry GoalContainer::buildEntry() const
@@ -51,6 +52,7 @@ void GoalContainer::drawEntry(const GoalEntry& entry)
     {
         ImGui::Text("Name: %s", entry.goalName.c_str());
     }
-    ImGui::TextWrapped("%s", entry.content.c_str()); // wraps long text instead of overflowing sideways
+    ImGui::TextWrapped("%s",
+                       entry.content.c_str()); // wraps long text instead of overflowing sideways
     ImGui::Text("Time: %s", entry.time.c_str());
 }

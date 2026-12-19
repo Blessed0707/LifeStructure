@@ -2,7 +2,12 @@
 #include "entry.hpp"
 #include <string>
 
-enum class Mood { Happy, Neutral, Sad }; //Allows a user to track their current mood
+enum class Mood
+{
+    Happy,
+    Neutral,
+    Sad
+}; //Allows a user to track their current mood
 
 //Free functions: converting a Mood to and from text is a value in, value out
 //operation, so it does not need to be a member of anything.

@@ -25,7 +25,6 @@ std::string HabitContainer::entryNoun() const
     return "Habit";
 }
 
-
 // ---------------------------------------------------------------------------
 // Loading
 // ---------------------------------------------------------------------------
@@ -39,7 +38,6 @@ bool HabitContainer::loadStorage()
     const bool logLoaded = completionStore.load(completionLog);
     return habitsLoaded && logLoaded;
 }
-
 
 // ---------------------------------------------------------------------------
 // Completion log
@@ -95,10 +93,10 @@ void HabitContainer::unmarkDone(int habitId, const std::string& day)
         return;
     }
 
-    completionLog.erase(
-        std::remove_if(completionLog.begin(), completionLog.end(),
-                       [rowId](const HabitCompletion& done) { return done.id == rowId; }),
-        completionLog.end());
+    completionLog.erase(std::remove_if(completionLog.begin(), completionLog.end(),
+                                       [rowId](const HabitCompletion& done)
+                                       { return done.id == rowId; }),
+                        completionLog.end());
 }
 
 std::vector<std::string> HabitContainer::datesFor(int habitId) const
@@ -127,14 +125,13 @@ bool HabitContainer::deleteEntry(int id)
         }
     }
 
-    completionLog.erase(
-        std::remove_if(completionLog.begin(), completionLog.end(),
-                       [id](const HabitCompletion& done) { return done.habitId == id; }),
-        completionLog.end());
+    completionLog.erase(std::remove_if(completionLog.begin(), completionLog.end(),
+                                       [id](const HabitCompletion& done)
+                                       { return done.habitId == id; }),
+                        completionLog.end());
 
     return EntryFeature<HabitEntry>::deleteEntry(id);
 }
-
 
 // ---------------------------------------------------------------------------
 // Editor
@@ -148,7 +145,8 @@ void HabitContainer::drawEditor()
 
     std::string description = "What are you building?\n\n";
     description += "Small, Daily, Repeatable";
-    ImGui::InputTextMultiline(description.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer), ImVec2(400, 80));
+    ImGui::InputTextMultiline(description.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer),
+                              ImVec2(400, 80));
 
     ImGui::InputInt("Days in a Row for the Reward", &targetInput);
     //A target below one can never be met and would divide by zero in the
@@ -171,7 +169,6 @@ void HabitContainer::clearEditor()
     rewardBuffer[0] = '\0';
     targetInput = 5;
 }
-
 
 // ---------------------------------------------------------------------------
 // One habit in the checklist
@@ -198,15 +195,16 @@ void HabitContainer::drawRecentDays(int habitId, const std::string& today) const
 
 void HabitContainer::drawProgress(const HabitEntry& entry, const HabitStats& stats) const
 {
-    ImGui::Text("Current streak: %d  |  Best: %d  |  Total days: %d",
-                stats.currentStreak, stats.longestStreak, stats.totalCompletions);
+    ImGui::Text("Current streak: %d  |  Best: %d  |  Total days: %d", stats.currentStreak,
+                stats.longestStreak, stats.totalCompletions);
 
     const bool earned = stats.currentStreak >= entry.targetStreak;
 
     //targetStreak is clamped to at least 1 when a habit is created, so this
     //cannot divide by zero. Older rows are guarded anyway.
     const int target = std::max(1, entry.targetStreak);
-    const float progress = std::min(1.0f, static_cast<float>(stats.currentStreak) / static_cast<float>(target));
+    const float progress =
+        std::min(1.0f, static_cast<float>(stats.currentStreak) / static_cast<float>(target));
 
     char overlay[64];
     std::snprintf(overlay, sizeof(overlay), "%d / %d days", stats.currentStreak, target);
@@ -219,13 +217,13 @@ void HabitContainer::drawProgress(const HabitEntry& entry, const HabitStats& sta
 
     if (earned)
     {
-        ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f),
-                           "Reward earned: %s", entry.reward.c_str());
+        ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f), "Reward earned: %s",
+                           entry.reward.c_str());
     }
     else
     {
-        ImGui::Text("%d more to earn: %s",
-                    entry.targetStreak - stats.currentStreak, entry.reward.c_str());
+        ImGui::Text("%d more to earn: %s", entry.targetStreak - stats.currentStreak,
+                    entry.reward.c_str());
     }
 }
 
