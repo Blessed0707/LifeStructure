@@ -65,9 +65,21 @@ cd build
 ./LifeStructure
 ```
 
-Run it from `build/` so the relative path to `assets/fonts` resolves. The
-database is created as `LifeStructure.db` in the working directory on first
-launch.
+Runs from any directory — fonts are resolved relative to the executable, not the
+shell's working directory.
+
+Your data is **not** kept in `build/`, so deleting the build directory cannot
+destroy it:
+
+| Platform | Database |
+|---|---|
+| macOS | `~/Library/Application Support/LifeStructure/LifeStructure.db` |
+| Linux | `$XDG_DATA_HOME/LifeStructure/`, else `~/.local/share/LifeStructure/` |
+| Windows | `%APPDATA%\LifeStructure\` |
+
+The path is printed on startup. A database left beside the executable by an
+older build is copied across on first run, so upgrading does not abandon
+existing entries.
 
 ### Editing in VS Code
 

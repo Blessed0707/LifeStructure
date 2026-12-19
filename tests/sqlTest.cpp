@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "appPaths.hpp"
 #include "dateUtils.hpp"
 #include "habitContainer.hpp"
 #include "habitStats.hpp"
@@ -377,7 +378,7 @@ int main(int argc, char** argv)
 
     //--db lets you launch against a throwaway database instead of your real
     //one, which is handy for trying a feature out on seeded data.
-    std::string dbPath = "LifeStructure.db";
+    std::string dbPath = paths::defaultDatabasePath();
 
     for (int i = 1; i < argc; ++i)
     {

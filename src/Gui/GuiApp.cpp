@@ -1,4 +1,5 @@
 #include "GuiApp.hpp"
+#include "appPaths.hpp"
 #include "theme.hpp"
 #include <iostream>
 
@@ -69,19 +70,22 @@ GuiApp::GuiApp()
     // ---- 4. Fonts ----
     //Rasterised at the display scale, then scaled back down for layout. This is
     //what makes text crisp on a Retina screen instead of soft and undersized.
-    fontBody = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Regular.ttf",
-                                            kBodySize * dpiScale);
-    fontHeader = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Regular.ttf",
-                                              kHeaderSize * dpiScale);
-    fontTitle = io.Fonts->AddFontFromFileTTF("assets/fonts/Chivo/ttf/Chivo-Bold.ttf",
-                                             kTitleSize * dpiScale);
+    fontBody = io.Fonts->AddFontFromFileTTF(
+        paths::resourcePath("assets/fonts/Chivo/ttf/Chivo-Regular.ttf").c_str(),
+        kBodySize * dpiScale);
+    fontHeader = io.Fonts->AddFontFromFileTTF(
+        paths::resourcePath("assets/fonts/Chivo/ttf/Chivo-Regular.ttf").c_str(),
+        kHeaderSize * dpiScale);
+    fontTitle = io.Fonts->AddFontFromFileTTF(
+        paths::resourcePath("assets/fonts/Chivo/ttf/Chivo-Bold.ttf").c_str(),
+        kTitleSize * dpiScale);
 
     if (fontBody == nullptr || fontHeader == nullptr || fontTitle == nullptr)
     {
         //Missing font files are a working-directory problem, not a crash. ImGui
         //falls back to its built-in font, so say so and carry on.
-        std::cerr << "Could not load assets/fonts -- falling back to the default font. "
-                     "Run the app from the build directory so assets/ resolves.\n";
+        std::cerr << "Could not load fonts from " << paths::resourcePath("assets/fonts")
+                  << " -- falling back to the built-in font.\n";
     }
 
     io.FontGlobalScale = 1.0f / dpiScale;
