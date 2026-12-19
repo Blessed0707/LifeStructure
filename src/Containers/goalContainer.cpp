@@ -45,7 +45,7 @@ void GoalContainer::clearEditor()
     nameBuffer[0] = '\0';
 }
 
-void GoalContainer::drawEntry(const GoalEntry& entry) const
+void GoalContainer::drawEntry(const GoalEntry& entry)
 {
     if (!entry.goalName.empty())
     {

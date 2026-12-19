@@ -36,7 +36,7 @@ protected:
     void drawEditor() override;
     JournalEntry buildEntry() const override;
     void clearEditor() override;
-    void drawEntry(const JournalEntry& entry) const override;
+    void drawEntry(const JournalEntry& entry) override;
 
 private:
     int moodChoice = 0; // 0 = Happy, 1 = Neutral, 2 = Sad

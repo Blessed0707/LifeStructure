@@ -49,7 +49,7 @@ void JournalContainer::clearEditor()
     contentBuffer[0] = '\0';
 }
 
-void JournalContainer::drawEntry(const JournalEntry& entry) const
+void JournalContainer::drawEntry(const JournalEntry& entry)
 {
     ImGui::TextWrapped("%s", entry.content.c_str()); // wraps long text instead of overflowing sideways
     ImGui::Text("Mood: %s", moodToString(entry.mood).c_str());

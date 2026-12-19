@@ -30,8 +30,10 @@ public:
     //Returns the name of the feature
     virtual std::string name() const = 0;
 
-    //GUI Rendering Configurations
-    virtual bool render() = 0;
+    //Draws this feature's screen for one frame.
+    //Returns nothing: navigation lives in GuiApp's sidebar, which is always on
+    //screen, so a feature never has to hand control back.
+    virtual void render() = 0;
 
     //Refreshes the feature's in-memory entries from the database.
     virtual bool loadStorage()

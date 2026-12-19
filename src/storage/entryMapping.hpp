@@ -2,6 +2,8 @@
 #include <SQLiteCpp/SQLiteCpp.h>
 #include "goalEntry.hpp"
 #include "journalEntry.hpp"
+#include "habitEntry.hpp"
+#include "habitCompletion.hpp"
 
 /*
     EntryMapping<T>
@@ -62,5 +64,61 @@ struct EntryMapping<JournalEntry>
                             query.getColumn(1).getString(),
                             stringToMood(query.getColumn(2).getString()),
                             query.getColumn(3).getString());
+    }
+};
+
+/*
+    Habits take two tables, because a habit has many completion days. The
+    definition lives in Habits and each tick-off is a row in HabitCompletions
+    pointing back at it by id. Storing a single counter on the habit instead
+    would make the number go up but throw away the history, and streaks cannot
+    be worked out from a counter.
+*/
+template <>
+struct EntryMapping<HabitEntry>
+{
+    static constexpr const char* table   = "Habits";
+    static constexpr const char* schema  = "content TEXT, time TEXT, habitName TEXT, "
+                                           "targetStreak INTEGER, reward TEXT";
+    static constexpr const char* columns = "content, time, habitName, targetStreak, reward";
+
+    static void bind(SQLite::Statement& statement, const HabitEntry& entry)
+    {
+        statement.bind(1, entry.content);
+        statement.bind(2, entry.time);
+        statement.bind(3, entry.habitName);
+        statement.bind(4, entry.targetStreak);
+        statement.bind(5, entry.reward);
+    }
+
+    static HabitEntry fromRow(SQLite::Statement& query)
+    {
+        return HabitEntry(query.getColumn(0).getInt(),
+                          query.getColumn(1).getString(),
+                          query.getColumn(2).getString(),
+                          query.getColumn(3).getString(),
+                          query.getColumn(4).getInt(),
+                          query.getColumn(5).getString());
+    }
+};
+
+template <>
+struct EntryMapping<HabitCompletion>
+{
+    static constexpr const char* table   = "HabitCompletions";
+    static constexpr const char* schema  = "habitId INTEGER, doneOn TEXT";
+    static constexpr const char* columns = "habitId, doneOn";
+
+    static void bind(SQLite::Statement& statement, const HabitCompletion& entry)
+    {
+        statement.bind(1, entry.habitId);
+        statement.bind(2, entry.doneOn);
+    }
+
+    static HabitCompletion fromRow(SQLite::Statement& query)
+    {
+        return HabitCompletion(query.getColumn(0).getInt(),
+                               query.getColumn(1).getInt(),
+                               query.getColumn(2).getString());
     }
 };
