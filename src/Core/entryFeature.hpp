@@ -64,6 +64,10 @@ protected:
     //able to write. Features that only display their rows simply do not.
     virtual void drawEntry(const T& entry) = 0;
 
+    //Optional band of headline figures between the heading and the list.
+    //Default is nothing, so a screen with no numbers worth showing pays no cost.
+    virtual void drawSummary() {}
+
     // ---- wording, kept short ----
 
     //One line under the heading, or "" for none. Not a tagline -- somewhere to
@@ -112,6 +116,8 @@ template <typename T>
 void EntryFeature<T>::render()
 {
     drawHeader();
+
+    drawSummary();
 
     if (showEditor)
     {
@@ -206,9 +212,8 @@ void EntryFeature<T>::drawList()
 
         drawEntry(entry);
 
-        //Footer: the id recedes on the left, the delete control sits right.
-        theme::verticalSpace(2.0f);
-
+        //Footer: the delete control, right aligned. ItemSpacing already
+        //separates it from the row above, so no extra spacer is needed.
         if (pendingDeleteId == entry.id)
         {
             theme::mutedText("Delete this %s?", entryNoun().c_str());
@@ -230,11 +235,10 @@ void EntryFeature<T>::drawList()
         }
         else
         {
-            theme::subtleText("#%d", entry.id);
-
+            //No row id on show: it is a database detail, and the record is
+            //identified by what it says, not by its number.
             const float removeWidth =
                 ImGui::CalcTextSize("Remove").x + ImGui::GetStyle().FramePadding.x * 2.0f;
-            ImGui::SameLine();
             theme::rightAlign(removeWidth);
 
             if (theme::ghostButton("Remove"))

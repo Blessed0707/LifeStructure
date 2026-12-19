@@ -43,6 +43,9 @@ protected:
     void clearEditor() override;
     void drawEntry(const HabitEntry& entry) override;
 
+    //A band of headline figures above the checklist.
+    void drawSummary() override;
+
     //Also clears the habit's completion rows, which would otherwise be left
     //behind pointing at an id that no longer exists.
     bool deleteEntry(int id) override;
@@ -74,9 +77,18 @@ private:
     char rewardBuffer[256] = "";
     int targetInput = 5;
 
-    //Draws the last seven days as a row of boxes.
-    void drawRecentDays(int habitId, const std::string& today) const;
+    //How many weeks of history the grid shows, and how wide that makes it.
+    static constexpr int kHistoryWeeks = 13;
+    static float historyGridWidth();
+
+    //Draws kHistoryWeeks of history as a weekday-by-week grid, the way a
+    //contribution graph does: a quarter of a year readable at a glance, in the
+    //horizontal space a wide card has going spare.
+    void drawHistoryGrid(int habitId, const std::string& today) const;
 
     //Draws streak counts and progress toward the reward.
     void drawProgress(const HabitEntry& entry, const HabitStats& stats) const;
+
+    //A line of small figures under the progress bar.
+    void drawHabitFigures(int habitId, const HabitStats& stats, const std::string& today) const;
 };

@@ -143,6 +143,29 @@ void dateChecks()
     check(addDays("not a date", 1).empty(), "a bad date yields an empty string");
     check(prettyDate("2026-08-05") == "Wed Aug 05", "a date formats for display");
     check(prettyDate("nonsense") == "nonsense", "an unparseable date is passed through");
+
+    // ---- weekday ----
+    check(weekdayIndex("2026-08-05") == 3, "a Wednesday reports as 3");
+    check(weekdayIndex("2026-08-09") == 0, "a Sunday reports as 0");
+    check(weekdayIndex("2026-08-08") == 6, "a Saturday reports as 6");
+    check(weekdayIndex("nonsense") == -1, "a bad date has no weekday");
+
+    // ---- distance ----
+    check(daysBetween("2026-08-05", "2026-08-05") == 0, "a date is zero days from itself");
+    check(daysBetween("2026-08-05", "2026-08-12") == 7, "a week ahead is seven days");
+    check(daysBetween("2026-08-12", "2026-08-05") == -7, "a week behind is negative");
+    check(daysBetween("2026-01-31", "2026-02-01") == 1, "a month boundary is one day");
+    check(daysBetween("2024-02-28", "2024-03-01") == 2, "a leap year adds the extra day");
+    check(daysBetween("2026-02-28", "2026-03-01") == 1, "a non-leap year does not");
+
+    //Daylight saving moves the clock an hour inside this range; the gap still
+    //has to come out as whole days rather than losing one to truncation.
+    check(daysBetween("2026-03-01", "2026-04-01") == 31, "a DST change does not eat a day");
+
+    check(daysBetween("nonsense", "2026-08-05") == 0, "a bad date measures as zero");
+
+    check(monthAbbrev("2026-08-05") == "Aug", "a month abbreviates");
+    check(monthAbbrev("nonsense").empty(), "a bad date has no month");
 }
 
 void streakChecks()
@@ -201,6 +224,23 @@ void streakChecks()
     const std::vector<std::string> acrossMonths = {"2026-07-30", "2026-07-31", "2026-08-01"};
     check(computeStats(acrossMonths, "2026-08-01").currentStreak == 3,
           "a streak spans a month boundary");
+
+    // ---- completion rate over a window ----
+    //'gapped' holds 6 days spread over Aug 1-10, with 'today' being Aug 10.
+    //A 7-day window counts today plus the 6 before it, so it reaches back to
+    //Aug 4 inclusive and picks up Aug 4, 9 and 10.
+    check(completionsInWindow(gapped, today, 7) == 3, "the window counts today plus six back");
+    check(completionsInWindow(gapped, today, 6) == 2, "one day narrower drops Aug 4");
+    check(completionsInWindow(gapped, today, 30) == 6, "a wider window catches them all");
+    check(completionsInWindow(gapped, today, 1) == 1, "a window of one day is just today");
+    check(completionsInWindow(gapped, today, 0) == 0, "an empty window counts nothing");
+    check(completionsInWindow(gapped, today, -5) == 0, "so does a negative one");
+
+    //Days outside the window must not be counted, and duplicates must not let
+    //the count exceed the window it is a fraction of.
+    check(completionsInWindow(duplicated, today, 7) == 2, "duplicates do not inflate the rate");
+    check(completionsInWindow({}, today, 30) == 0, "a habit with no history scores zero");
+    check(completionsInWindow({"2026-09-01"}, today, 30) == 0, "a future date is not counted");
 }
 
 void habitStorageChecks()
@@ -368,6 +408,19 @@ void formattingChecks()
 
     //This used to fall off the end of the function without returning.
     check(stringToMood("not a mood") == Mood::Neutral, "an unknown mood falls back to Neutral");
+
+    // ---- reading a stamp back into a date ----
+    check(dateFromStamp("Sat Dec 19 14:00:03 2026") == "2026-12-19", "a stamp yields its date");
+    check(dateFromStamp("Wed Aug 05 09:01:00 2026") == "2026-08-05", "and so does another");
+    check(dateFromStamp("").empty(), "an empty stamp yields no date");
+    check(dateFromStamp("not a timestamp").empty(), "nor does a malformed one");
+
+    //A stamp written now has to read back as today, which is the property the
+    //summary counts actually depend on.
+    check(dateFromStamp(currentTimeString()) == todayDate(), "a stamp written now reads as today");
+
+    check(relativeDay(currentTimeString()) == "today", "a fresh stamp reads as today");
+    check(relativeDay("not a timestamp") == "not a timestamp", "a bad stamp is passed through");
 }
 
 } // namespace

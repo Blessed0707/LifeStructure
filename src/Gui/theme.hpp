@@ -85,4 +85,11 @@ bool dangerButton(const char* label);
 //A progress bar in the accent colour, with the label drawn inside it.
 void progress(float fraction, const std::string& overlay, float width = 0.0f);
 
+//A headline figure with a caption under it. Tiles sit side by side on a grid of
+//'width' columns, so call them one after another and then ImGui::NewLine() to
+//close the row.
+//Pass valueFont to draw the figure larger than the caption.
+void statTile(const std::string& value, const char* caption, const ImVec4& colour, float width,
+              ImFont* valueFont = nullptr);
+
 } // namespace theme

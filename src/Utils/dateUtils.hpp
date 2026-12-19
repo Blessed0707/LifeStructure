@@ -20,3 +20,13 @@ std::string addDays(const std::string& date, int days);
 
 //"2026-08-05" -> "Wed Aug 05". Returns the input unchanged if it cannot parse.
 std::string prettyDate(const std::string& date);
+
+//Day of the week, 0 = Sunday through 6 = Saturday. -1 if the date is invalid.
+int weekdayIndex(const std::string& date);
+
+//Whole days from 'from' to 'to'; negative if 'to' is the earlier one.
+//Returns 0 if either date is invalid.
+int daysBetween(const std::string& from, const std::string& to);
+
+//"2026-08-05" -> "Aug". Empty if the date is invalid.
+std::string monthAbbrev(const std::string& date);

@@ -161,40 +161,205 @@ void HabitContainer::clearEditor()
 }
 
 // ---------------------------------------------------------------------------
+// Summary band
+// ---------------------------------------------------------------------------
+
+void HabitContainer::drawSummary()
+{
+    const std::vector<HabitEntry>& habits = getEntryCon();
+    if (habits.empty())
+    {
+        return;
+    }
+
+    const std::string today = todayDate();
+
+    int doneToday = 0;
+    int bestStreak = 0;
+    int earned = 0;
+
+    for (const HabitEntry& habit : habits)
+    {
+        const HabitStats stats = computeStats(datesFor(habit.id), today);
+
+        if (isDoneOn(habit.id, today))
+        {
+            ++doneToday;
+        }
+        if (stats.longestStreak > bestStreak)
+        {
+            bestStreak = stats.longestStreak;
+        }
+        if (stats.currentStreak >= habit.targetStreak)
+        {
+            ++earned;
+        }
+    }
+
+    const int total = static_cast<int>(habits.size());
+
+    //Four tiles sharing the width, but capped: stretched to a quarter of a wide
+    //window each one is mostly empty box around a single digit.
+    const float width = std::min(240.0f, ImGui::GetContentRegionAvail().x / 4.0f);
+
+    char buffer[32];
+
+    std::snprintf(buffer, sizeof(buffer), "%d/%d", doneToday, total);
+    const bool allDone = (doneToday == total);
+    theme::statTile(buffer, "done today", allDone ? theme::success : theme::textPrimary, width,
+                    fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d", total);
+    theme::statTile(buffer, total == 1 ? "habit" : "habits", theme::textPrimary, width, fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d", bestStreak);
+    theme::statTile(buffer, "best streak", theme::accent, width, fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d", earned);
+    theme::statTile(buffer, earned == 1 ? "reward earned" : "rewards earned",
+                    earned > 0 ? theme::success : theme::textMuted, width, fontHeader);
+
+    //Closes the row of tiles, which each left the cursor mid-line.
+    ImGui::NewLine();
+
+    theme::sectionBreak();
+}
+
+// ---------------------------------------------------------------------------
 // One habit in the checklist
 // ---------------------------------------------------------------------------
 
-void HabitContainer::drawRecentDays(int habitId, const std::string& today) const
+namespace
 {
-    //Seven small squares, oldest on the left, drawn rather than written: a
-    //glanceable week beats a sentence describing one.
+
+//Geometry of one cell in the history grid.
+constexpr float kCell = 14.0f;
+constexpr float kCellGap = 4.0f;
+constexpr float kLabelColumn = 22.0f;
+
+} // namespace
+
+float HabitContainer::historyGridWidth()
+{
+    return kLabelColumn + static_cast<float>(kHistoryWeeks) * (kCell + kCellGap);
+}
+
+void HabitContainer::drawHistoryGrid(int habitId, const std::string& today) const
+{
+    const int todayWeekday = weekdayIndex(today);
+    if (todayWeekday < 0)
+    {
+        return;
+    }
+
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    const float box = 13.0f;
-    const float gap = 5.0f;
     const ImVec2 origin = ImGui::GetCursorScreenPos();
 
-    for (int offset = 6; offset >= 0; --offset)
+    //Room above the grid for the month labels.
+    const float headerHeight = ImGui::GetTextLineHeight() + 4.0f;
+    const float gridTop = origin.y + headerHeight;
+
+    //Rows are weekdays, Sunday at the top; columns are weeks, oldest on the
+    //left. The newest column is the week in progress, so the days below
+    //today's row in it have not happened yet and are left blank.
+    const char* const rowLabels[7] = {"", "M", "", "W", "", "F", ""};
+
+    for (int row = 0; row < 7; ++row)
     {
-        const std::string day = addDays(today, -offset);
-        const bool done = isDoneOn(habitId, day);
-
-        const float x = origin.x + static_cast<float>(6 - offset) * (box + gap);
-        const ImVec2 min(x, origin.y);
-        const ImVec2 max(x + box, origin.y + box);
-
-        ImVec4 fill = done ? theme::success : theme::bgInput;
-        if (!done)
+        if (rowLabels[row][0] == '\0')
         {
-            fill.w = 1.0f;
+            continue;
         }
-        draw->AddRectFilled(min, max, ImGui::GetColorU32(fill), 3.0f);
+        const ImVec2 at(origin.x, gridTop + static_cast<float>(row) * (kCell + kCellGap));
+        draw->AddText(at, ImGui::GetColorU32(theme::textSubtle), rowLabels[row]);
     }
 
-    ImGui::Dummy(ImVec2(7.0f * (box + gap), box));
-    if (ImGui::IsItemHovered())
+    std::string hoveredDay;
+    bool hoveredDone = false;
+    std::string lastMonth;
+
+    for (int column = 0; column < kHistoryWeeks; ++column)
     {
-        ImGui::SetTooltip("The last 7 days");
+        const float x = origin.x + kLabelColumn + static_cast<float>(column) * (kCell + kCellGap);
+
+        for (int row = 0; row < 7; ++row)
+        {
+            //Days back from today: whole weeks for the column, then the
+            //weekday offset within the week.
+            const int offset = (kHistoryWeeks - 1 - column) * 7 + (todayWeekday - row);
+            if (offset < 0)
+            {
+                continue; //later this week; not here yet
+            }
+
+            const std::string day = addDays(today, -offset);
+            if (day.empty())
+            {
+                continue;
+            }
+
+            const bool done = isDoneOn(habitId, day);
+            const float y = gridTop + static_cast<float>(row) * (kCell + kCellGap);
+            const ImVec2 min(x, y);
+            const ImVec2 max(x + kCell, y + kCell);
+
+            draw->AddRectFilled(min, max,
+                                ImGui::GetColorU32(done ? theme::success : theme::bgInput), 3.0f);
+
+            //Today gets a ring rather than a different fill, so "done" stays
+            //the only thing colour means.
+            if (offset == 0)
+            {
+                draw->AddRect(min, max, ImGui::GetColorU32(theme::accent), 3.0f, 0, 2.0f);
+            }
+
+            if (ImGui::IsMouseHoveringRect(min, max))
+            {
+                hoveredDay = day;
+                hoveredDone = done;
+            }
+
+            //A month label above the column it starts in, so the axis is
+            //readable without crowding every week with a date.
+            if (row == 0)
+            {
+                const std::string month = monthAbbrev(day);
+                if (month != lastMonth)
+                {
+                    draw->AddText(ImVec2(x, origin.y), ImGui::GetColorU32(theme::textSubtle),
+                                  month.c_str());
+                    lastMonth = month;
+                }
+            }
+        }
     }
+
+    const float height = headerHeight + 7.0f * (kCell + kCellGap) - kCellGap;
+    ImGui::Dummy(ImVec2(historyGridWidth(), height));
+
+    if (!hoveredDay.empty())
+    {
+        ImGui::SetTooltip("%s  %s", prettyDate(hoveredDay).c_str(),
+                          hoveredDone ? "done" : "missed");
+    }
+}
+
+void HabitContainer::drawHabitFigures(int habitId, const HabitStats& stats,
+                                      const std::string& today) const
+{
+    const std::vector<std::string> dates = datesFor(habitId);
+
+    const int window = 30;
+    const int recent = completionsInWindow(dates, today, window);
+    const int rate = (recent * 100) / window;
+
+    //Compact enough to sit on one line, so the card gains detail without
+    //gaining height.
+    theme::subtleText("best %d", stats.longestStreak);
+    ImGui::SameLine();
+    theme::subtleText("  ·  %d total", stats.totalCompletions);
+    ImGui::SameLine();
+    theme::subtleText("  ·  %d%% over %d days", rate, window);
 }
 
 void HabitContainer::drawProgress(const HabitEntry& entry, const HabitStats& stats) const
@@ -206,14 +371,15 @@ void HabitContainer::drawProgress(const HabitEntry& entry, const HabitStats& sta
         std::min(1.0f, static_cast<float>(stats.currentStreak) / static_cast<float>(target));
 
     char label[48];
-    std::snprintf(label, sizeof(label), "%d / %d", stats.currentStreak, target);
-    theme::progress(fraction, label, 180.0f);
+    std::snprintf(label, sizeof(label), "%d / %d days", stats.currentStreak, target);
 
-    if (stats.longestStreak > stats.currentStreak)
-    {
-        ImGui::SameLine();
-        theme::subtleText("best %d", stats.longestStreak);
-    }
+    //Capped rather than stretched: a bar the width of the card reads as an
+    //empty trough, and the fraction is no easier to judge for being longer.
+    const float labelWidth = ImGui::CalcTextSize(label).x + ImGui::GetStyle().ItemSpacing.x;
+    const float room = ImGui::GetContentRegionAvail().x - labelWidth;
+    const float barWidth = std::max(120.0f, std::min(320.0f, room));
+
+    theme::progress(fraction, label, barWidth);
 }
 
 void HabitContainer::drawEntry(const HabitEntry& entry)
@@ -221,6 +387,20 @@ void HabitContainer::drawEntry(const HabitEntry& entry)
     const std::string today = todayDate();
     const HabitStats stats = computeStats(datesFor(entry.id), today);
     const bool earned = stats.currentStreak >= entry.targetStreak;
+
+    //Two columns when the card is wide enough for both, stacked when it is not,
+    //so narrowing the window degrades instead of clipping.
+    const float gridWidth = historyGridWidth();
+    const float gap = 28.0f;
+    const float available = ImGui::GetContentRegionAvail().x;
+    const bool sideBySide = available > gridWidth + gap + 320.0f;
+    const float leftWidth = sideBySide ? available - gridWidth - gap : available;
+
+    ImGui::BeginChild("##left", ImVec2(leftWidth, 0), ImGuiChildFlags_AutoResizeY);
+
+    //Long descriptions wrap inside the column rather than running under the
+    //grid beside it.
+    ImGui::PushTextWrapPos(0.0f);
 
     //In an immediate-mode GUI the checkbox reports the click in the same call
     //that draws it, which is why drawEntry cannot be const.
@@ -253,10 +433,15 @@ void HabitContainer::drawEntry(const HabitEntry& entry)
         theme::badge(streak, earned ? theme::success : theme::accent);
     }
 
-    theme::verticalSpace(2.0f);
+    if (!entry.content.empty())
+    {
+        theme::mutedText("%s", entry.content.c_str());
+    }
+
+    //ItemSpacing already puts 12px between rows, so extra Dummy spacers here
+    //were adding a third gap on top of two.
     drawProgress(entry, stats);
-    theme::verticalSpace(2.0f);
-    drawRecentDays(entry.id, today);
+    drawHabitFigures(entry.id, stats, today);
 
     if (!entry.reward.empty())
     {
@@ -272,4 +457,20 @@ void HabitContainer::drawEntry(const HabitEntry& entry)
                               entry.reward.c_str());
         }
     }
+
+    ImGui::PopTextWrapPos();
+    ImGui::EndChild();
+
+    //The grid sits to the right of everything above, filling the width a card
+    //on a wide window otherwise wastes.
+    if (sideBySide)
+    {
+        ImGui::SameLine(0.0f, gap);
+    }
+    else
+    {
+        theme::verticalSpace(8.0f);
+    }
+
+    drawHistoryGrid(entry.id, today);
 }

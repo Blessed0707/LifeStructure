@@ -33,3 +33,11 @@ struct HabitStats
     midnight because the day is not over yet would be wrong.
 */
 HabitStats computeStats(const std::vector<std::string>& dates, const std::string& today);
+
+/*
+    How many of the last 'window' days, counting today as one of them, the habit
+    was completed on. Distinct days only, so a duplicated row cannot push the
+    count above the window.
+*/
+int completionsInWindow(const std::vector<std::string>& dates, const std::string& today,
+                        int window);

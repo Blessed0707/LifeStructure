@@ -25,6 +25,7 @@ protected:
     GoalEntry buildEntry() const override;
     void clearEditor() override;
     void drawEntry(const GoalEntry& entry) override;
+    void drawSummary() override;
 
 private:
     //Goals have a name on top of the shared content box.

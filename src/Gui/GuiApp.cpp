@@ -9,6 +9,16 @@ namespace
 //Width of the navigation rail, in layout units.
 constexpr float kSidebarWidth = 240.0f;
 
+//Breathing room inside the two panes. ImGui does not apply WindowPadding to a
+//child window unless it has a border or ImGuiChildFlags_AlwaysUseWindowPadding,
+//so without these the content starts on the very first pixel of the pane.
+constexpr ImVec2 kSidebarPadding = ImVec2(20.0f, 24.0f);
+constexpr ImVec2 kContentPadding = ImVec2(44.0f, 32.0f);
+
+//A line of text 1500px wide is unreadable, but a narrow column in a wide window
+//looks unfinished. This caps the column and centres it in whatever is left.
+constexpr float kMaxContentWidth = 1120.0f;
+
 //Font sizes in layout units. They are multiplied by the display scale when
 //loaded so the glyphs are rasterised at full resolution.
 constexpr float kBodySize = 16.0f;
@@ -135,9 +145,10 @@ void GuiApp::selectScreen(int index)
 void GuiApp::renderSidebar()
 {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::bgPanel);
-    ImGui::BeginChild("##sidebar", ImVec2(kSidebarWidth, 0), ImGuiChildFlags_None);
-
-    theme::verticalSpace(2.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, kSidebarPadding);
+    ImGui::BeginChild("##sidebar", ImVec2(kSidebarWidth, 0),
+                      ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PopStyleVar();
 
     //The product name only, at header weight. A tagline here would be the
     //first thing read on every screen and says nothing useful after the first.
@@ -190,7 +201,9 @@ void GuiApp::renderContent()
     //Transparent, so the content area sits on the window background rather than
     //reading as a second card inside it.
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
-    ImGui::BeginChild("##content", ImVec2(0, 0), ImGuiChildFlags_None);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, kContentPadding);
+    ImGui::BeginChild("##content", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::PopStyleVar();
 
     if (features.empty())
     {
@@ -198,9 +211,24 @@ void GuiApp::renderContent()
     }
     else
     {
+        //Centre a column of at most kMaxContentWidth. AutoResizeY lets the
+        //column grow with its content so the scrollbar belongs to ##content and
+        //there is only ever one of them.
+        const float available = ImGui::GetContentRegionAvail().x;
+        const float columnWidth = (available < kMaxContentWidth) ? available : kMaxContentWidth;
+
+        if (available > columnWidth)
+        {
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (available - columnWidth) * 0.5f);
+        }
+
+        ImGui::BeginChild("##column", ImVec2(columnWidth, 0), ImGuiChildFlags_AutoResizeY);
+
         ImGui::PushFont(fontBody);
         features[activeScreen]->render();
         ImGui::PopFont();
+
+        ImGui::EndChild();
     }
 
     ImGui::EndChild();

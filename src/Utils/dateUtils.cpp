@@ -91,3 +91,62 @@ std::string prettyDate(const std::string& date)
     }
     return buffer;
 }
+
+int weekdayIndex(const std::string& date)
+{
+    std::tm t{};
+    if (!parseDate(date, t))
+    {
+        return -1;
+    }
+
+    //tm_wday is only filled in once mktime has normalised the struct.
+    if (std::mktime(&t) == static_cast<std::time_t>(-1))
+    {
+        return -1;
+    }
+    return t.tm_wday;
+}
+
+int daysBetween(const std::string& from, const std::string& to)
+{
+    std::tm a{};
+    std::tm b{};
+    if (!parseDate(from, a) || !parseDate(to, b))
+    {
+        return 0;
+    }
+
+    const std::time_t first = std::mktime(&a);
+    const std::time_t second = std::mktime(&b);
+    if (first == static_cast<std::time_t>(-1) || second == static_cast<std::time_t>(-1))
+    {
+        return 0;
+    }
+
+    //Both are pinned to midday, so the gap is always within a few seconds of a
+    //whole number of days even across a daylight-saving change. Rounding
+    //absorbs that hour rather than letting it truncate a day away.
+    const double seconds = std::difftime(second, first);
+    return static_cast<int>((seconds / 86400.0) + (seconds < 0 ? -0.5 : 0.5));
+}
+
+std::string monthAbbrev(const std::string& date)
+{
+    std::tm t{};
+    if (!parseDate(date, t))
+    {
+        return "";
+    }
+    if (std::mktime(&t) == static_cast<std::time_t>(-1))
+    {
+        return "";
+    }
+
+    char buffer[8];
+    if (std::strftime(buffer, sizeof(buffer), "%b", &t) == 0)
+    {
+        return "";
+    }
+    return buffer;
+}

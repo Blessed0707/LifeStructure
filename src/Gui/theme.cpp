@@ -239,6 +239,73 @@ bool dangerButton(const char* label)
     return quietButton(label, danger, wash);
 }
 
+void statTile(const std::string& value, const char* caption, const ImVec4& colour, float width,
+              ImFont* valueFont)
+{
+    const float startX = ImGui::GetCursorPosX();
+
+    //Gutter between tiles, taken out of the column so the caller can divide the
+    //row evenly and still get gaps.
+    const float gutter = 14.0f;
+    const ImVec2 padding(18.0f, 14.0f);
+    const float lineGap = 2.0f;
+
+    //Measure under the font the figure will actually be drawn in, otherwise a
+    //tall number overflows a box sized for body text.
+    if (valueFont != nullptr)
+    {
+        ImGui::PushFont(valueFont);
+    }
+    const ImVec2 valueSize = ImGui::CalcTextSize(value.c_str());
+    if (valueFont != nullptr)
+    {
+        ImGui::PopFont();
+    }
+
+    const ImVec2 captionSize = ImGui::CalcTextSize(caption);
+    const ImVec2 size(width - gutter, padding.y * 2.0f + valueSize.y + lineGap + captionSize.y);
+
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const ImVec2 corner(origin.x + size.x, origin.y + size.y);
+
+    draw->AddRectFilled(origin, corner, ImGui::GetColorU32(bgCard), 10.0f);
+    draw->AddRect(origin, corner, ImGui::GetColorU32(border), 10.0f);
+
+    //Draw the contents inside the box, then put the cursor back and reserve the
+    //whole box, so layout sees one item the size of the tile.
+    ImGui::SetCursorScreenPos(ImVec2(origin.x + padding.x, origin.y + padding.y));
+    ImGui::BeginGroup();
+
+    //The number carries the colour and the weight; the caption stays quiet
+    //underneath it, so a row of these reads as figures rather than sentences.
+    if (valueFont != nullptr)
+    {
+        ImGui::PushFont(valueFont);
+    }
+    ImGui::PushStyleColor(ImGuiCol_Text, colour);
+    ImGui::TextUnformatted(value.c_str());
+    ImGui::PopStyleColor();
+    if (valueFont != nullptr)
+    {
+        ImGui::PopFont();
+    }
+
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, lineGap));
+    subtleText("%s", caption);
+    ImGui::PopStyleVar();
+
+    ImGui::EndGroup();
+
+    ImGui::SetCursorScreenPos(origin);
+    ImGui::Dummy(size);
+
+    //Park the cursor at the start of the next column, so a row of tiles lines
+    //up on a grid rather than on however many digits each one happened to have.
+    ImGui::SameLine(0.0f, 0.0f);
+    ImGui::SetCursorPosX(startX + width);
+}
+
 void progress(float fraction, const std::string& overlay, float width)
 {
     ImGui::PushStyleColor(ImGuiCol_PlotHistogram, accent);

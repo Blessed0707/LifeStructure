@@ -1,5 +1,7 @@
 #include "journalContainer.hpp"
+#include "dateUtils.hpp"
 #include "timeUtils.hpp"
+#include <algorithm>
 #include <iostream>
 
 std::string JournalContainer::name() const
@@ -14,8 +16,9 @@ std::string JournalContainer::entryNoun() const
 
 std::string JournalContainer::subtitle() const
 {
-    const int count = getEntryConSize();
-    return (count == 1) ? "1 entry" : std::to_string(count) + " entries";
+    //The count is one of the tiles below, so repeating it here would be the
+    //same number twice on one screen.
+    return "";
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +71,80 @@ void JournalContainer::drawEntry(const JournalEntry& entry)
         ImGui::TextWrapped("%s", entry.content.c_str());
     }
 
-    theme::subtleText("%s", entry.time.c_str());
+    theme::subtleText("%s", relativeDay(entry.time).c_str());
+}
+
+void JournalContainer::drawSummary()
+{
+    const std::vector<JournalEntry>& entries = getEntryCon();
+    if (entries.empty())
+    {
+        return;
+    }
+
+    const std::string today = todayDate();
+
+    int thisWeek = 0;
+    int happy = 0;
+    int sad = 0;
+    int daysWritten = 0;
+    std::string previousDate;
+
+    //Sorting is not needed to count distinct days here: entries come back in
+    //insertion order, which for a journal is chronological, so a day is new
+    //whenever it differs from the one before it.
+    for (const JournalEntry& entry : entries)
+    {
+        const std::string date = dateFromStamp(entry.time);
+        if (!date.empty())
+        {
+            const int age = daysBetween(date, today);
+            if (age >= 0 && age < 7)
+            {
+                ++thisWeek;
+            }
+            if (date != previousDate)
+            {
+                ++daysWritten;
+                previousDate = date;
+            }
+        }
+
+        if (entry.mood == Mood::Happy)
+        {
+            ++happy;
+        }
+        else if (entry.mood == Mood::Sad)
+        {
+            ++sad;
+        }
+    }
+
+    const int total = static_cast<int>(entries.size());
+    const float width = std::min(240.0f, ImGui::GetContentRegionAvail().x / 4.0f);
+
+    char buffer[32];
+
+    std::snprintf(buffer, sizeof(buffer), "%d", total);
+    theme::statTile(buffer, total == 1 ? "entry" : "entries", theme::textPrimary, width,
+                    fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d", thisWeek);
+    theme::statTile(buffer, "this week", thisWeek > 0 ? theme::accent : theme::textMuted, width,
+                    fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d", daysWritten);
+    theme::statTile(buffer, daysWritten == 1 ? "day written" : "days written", theme::textPrimary,
+                    width, fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d / %d", happy, sad);
+    theme::statTile(buffer, "happy / sad", happy >= sad ? theme::success : theme::warning, width,
+                    fontHeader);
+
+    //Closes the row of tiles, which each left the cursor mid-line.
+    ImGui::NewLine();
+
+    theme::sectionBreak();
 }
 
 // ---------------------------------------------------------------------------
