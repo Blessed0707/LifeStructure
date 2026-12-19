@@ -1,3 +1,16 @@
 build/
-.vscode/
+
+# No longer written -- GuiApp sets io.IniFilename to null -- but old copies
+# may still be lying around.
 imgui.ini
+
+# Editor settings are personal, except the build and debug tasks, which are
+# specific to this project's CMake layout and are worth sharing. Without them
+# VS Code falls back to a "compile the open file" task that cannot work here.
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/c_cpp_properties.json
+
+# Local databases and anything the demo seeder produces.
+*.db

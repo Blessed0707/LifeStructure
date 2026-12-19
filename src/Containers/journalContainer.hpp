@@ -1,46 +1,45 @@
 #pragma once
+#include "entryFeature.hpp"
 #include "journalEntry.hpp"
-#include "feature.hpp"
-#include "entry.hpp"
 #include "inputUtils.hpp"
-#include <vector>
 
-#include "imgui.h"
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl3.h"
-#include <GLFW/glfw3.h>
+/*
+   JournalContainer
+   The Journal screen. The structural half -- holding the entries, saving,
+   loading, the list, the delete box, the back button -- comes from
+   EntryFeature<JournalEntry>.
 
-class JournalContainer: public Feature 
+   What is left is the two things Journal genuinely does differently:
+     the GUI hooks below (mood buttons, and how an entry is built and drawn)
+     the terminal UI, which Goals has no equivalent of and which therefore
+     stays down here rather than being pushed into the shared base.
+*/
+class JournalContainer : public EntryFeature<JournalEntry>
 {
- private:
-    std::vector<JournalEntry> entryContainer;
-        
-    //journal variables GUI
-    char contentBuffer[1024] = "";
-    char contentBuffer2[1024] = "";
-
-    int moodChoice = 0; // 0 = Happy, 1 = Neutral, 2 = Sad
-
-    bool showEntries = 0;
-
 public:
-   JournalContainer();
+    explicit JournalContainer(Table<JournalEntry>& store) : EntryFeature<JournalEntry>(store) {}
 
-   //takes a journal entry and adds it do the entryContainer vector.
-   void addEntry(const JournalEntry&jEntry);
+    std::string name() const override;
 
-   //returns the entryContainer
-   std::vector<JournalEntry> getEntryCon()const;
+    //term ui specific
+    //Creates a journal entry from terminal input
+    JournalEntry createFromUserInput();
+    //displays all entries to terminal
+    void displayEntries();
+    //displays a Journal menu
+    void menu() override;
+    //term ui specific
 
-   int getBackID()const;
-   JournalEntry createFromUserInput(int id); //term ui specific
-   void displayEntries();
+protected:
+    std::string subtitle() const override;
+    std::string entryNoun() const override;
 
-   void menu()override;
+    void drawEditor() override;
+    JournalEntry buildEntry() const override;
+    void clearEditor() override;
+    void drawEntry(const JournalEntry& entry) override;
+    void drawSummary() override;
 
-   //GUI
-   std::string name()const override;
-   bool render() override;
-
+private:
+    int moodChoice = 0; // 0 = Happy, 1 = Neutral, 2 = Sad
 };
-

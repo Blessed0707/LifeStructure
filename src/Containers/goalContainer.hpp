@@ -1,38 +1,33 @@
 #pragma once
+#include "entryFeature.hpp"
 #include "goalEntry.hpp"
-#include "feature.hpp"
-#include "entry.hpp"
-#include "inputUtils.hpp"
-#include <vector>
 
-#include "imgui.h"
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl3.h"
-#include <GLFW/glfw3.h>
-
-class GoalContainer: public Feature
+/*
+    GoalContainer
+    The Goals screen. Everything structural -- holding the entries, saving,
+    loading, the list, the remove control -- comes from
+    EntryFeature<GoalEntry>. What is left here is only what makes Goals
+    different from any other entry screen: the wording, the name field, and
+    how a goal is built and drawn.
+*/
+class GoalContainer : public EntryFeature<GoalEntry>
 {
 public:
-    GoalContainer() = default;
+    explicit GoalContainer(Table<GoalEntry>& store) : EntryFeature<GoalEntry>(store) {}
 
-    std::string name()const override;
-    void addEntry(const GoalEntry& entry);
-    const std::vector<GoalEntry>& getEntryCon();
-    int getBackID()const;
-    bool removeEntry(int id);
-    bool render()override;
+    std::string name() const override;
+
+protected:
+    std::string subtitle() const override;
+    std::string entryNoun() const override;
+
+    void drawEditor() override;
+    GoalEntry buildEntry() const override;
+    void clearEditor() override;
+    void drawEntry(const GoalEntry& entry) override;
+    void drawSummary() override;
 
 private:
-    std::vector<GoalEntry> entryContainer;
-    //journal variables GUI
-    char contentBuffer[1024] = "";
-    char contentBuffer2[1024] = "";
-
-    bool showEntries = false;
-
-
-
-
+    //Goals have a name on top of the shared content box.
+    char nameBuffer[128] = "";
 };
-
-

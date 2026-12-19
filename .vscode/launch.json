@@ -1,0 +1,33 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // cwd is build/ in every case below, so assets/fonts and the
+            // database file resolve the same way they do when run by hand.
+            "name": "Debug app",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/LifeStructure",
+            "cwd": "${workspaceFolder}/build",
+            "preLaunchTask": "Build"
+        },
+        {
+            "name": "Debug checks (no window)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/TestSuite",
+            "args": ["--checks-only"],
+            "cwd": "${workspaceFolder}/build",
+            "preLaunchTask": "Build"
+        },
+        {
+            "name": "Debug app with demo data",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/TestSuite",
+            "args": ["--db", "demo.db"],
+            "cwd": "${workspaceFolder}/build",
+            "preLaunchTask": "Build"
+        }
+    ]
+}

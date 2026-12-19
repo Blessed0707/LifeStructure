@@ -1,0 +1,65 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // Re-runs CMake. Needed after adding a .cpp file, because
+            // CMakeLists globs src/*.cpp at configure time, not at build time --
+            // a new file is invisible to the build until this runs.
+            "label": "CMake: configure",
+            "type": "shell",
+            "command": "cmake",
+            "args": ["-S", ".", "-B", "build"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        },
+        {
+            // The default build. Cmd+Shift+B runs this.
+            // Configures first so a newly added file is always picked up.
+            "label": "Build",
+            "type": "shell",
+            "command": "cmake",
+            "args": ["--build", "build", "--parallel"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOn": "CMake: configure",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"],
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            // Runs the checks with no window, which is the fast way to find out
+            // whether something broke.
+            "label": "Run checks",
+            "type": "shell",
+            "command": "./TestSuite",
+            "args": ["--checks-only"],
+            "options": { "cwd": "${workspaceFolder}/build" },
+            "dependsOn": "Build",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": []
+        },
+        {
+            // cwd is build/ so the relative path to assets/fonts resolves.
+            "label": "Run app",
+            "type": "shell",
+            "command": "./LifeStructure",
+            "options": { "cwd": "${workspaceFolder}/build" },
+            "dependsOn": "Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Run app with demo data",
+            "type": "shell",
+            "command": "python3 scripts/seed-demo.py build/demo.db && cd build && ./TestSuite --db demo.db",
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOn": "Build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Format",
+            "type": "shell",
+            "command": "clang-format -i $(git ls-files '*.cpp' '*.hpp')",
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": []
+        }
+    ]
+}

@@ -1,111 +1,142 @@
 #include "goalContainer.hpp"
-
-
-
-
-
+#include "dateUtils.hpp"
+#include "timeUtils.hpp"
+#include <algorithm>
 
 std::string GoalContainer::name() const
 {
     return "Goals";
 }
 
-void GoalContainer::addEntry(const GoalEntry &entry)
+std::string GoalContainer::entryNoun() const
 {
-    entryContainer.push_back(entry);
+    return "goal";
 }
 
-const std::vector<GoalEntry> &GoalContainer::getEntryCon()
+std::string GoalContainer::subtitle() const
 {
-    return entryContainer;
+    //The count is one of the tiles below, so repeating it here would be the
+    //same number twice on one screen.
+    return "";
 }
 
-int GoalContainer::getBackID() const
+void GoalContainer::drawEditor()
 {
-    return static_cast<int>(entryContainer.size());
-}
+    //Hints inside the fields rather than labels beside them: the field says
+    //what it is, so nothing has to be explained twice.
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextWithHint("##name", "Goal", nameBuffer, IM_ARRAYSIZE(nameBuffer));
 
-bool GoalContainer::removeEntry(int id)
-{
-    //id is always +1 from index
-    //check if id-1 is in bounds
-    if(id - 1 >= 0 && static_cast<int>(entryContainer.size()) > id-1)
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextMultiline("##content", contentBuffer, IM_ARRAYSIZE(contentBuffer),
+                              ImVec2(0, 90));
+    if (contentBuffer[0] == '\0')
     {
-        entryContainer.erase(entryContainer.begin() + id-1);
-        return true;
+        theme::subtleText("Optional detail");
     }
-    //if id is out of bounds
-    return false;
 }
 
-bool GoalContainer::render()
+GoalEntry GoalContainer::buildEntry() const
 {
-    //Title Settings
-    ImGui::PushFont(fontTitle);
-    ImGui::Text("Welcome To Goals");
-    ImGui::PopFont();
+    //id 0 means "not saved yet" -- saveEntry() fills in the real one.
+    return GoalEntry(0, contentBuffer, currentTimeString(), nameBuffer);
+}
 
-    //Header Settings
-    ImGui::PushFont(fontHeader);
-    ImGui::SetWindowFontScale(.75);
-    ImGui::Text("Improve Your Future one Goal at a Time");
-    ImGui::SetWindowFontScale(1.0);
-    ImGui::PopFont();
-    ImGui::Separator();
+void GoalContainer::clearEditor()
+{
+    contentBuffer[0] = '\0';
+    nameBuffer[0] = '\0';
+}
 
-    ImGui::PushFont(fontBody);
-    ImGui::Spacing();
-
-    ImGui::Text("Write a Goal");
-    ImGui::PopFont();
-
-    std::string Descripion = "Write Your Life Goals\n\n";
-    Descripion += "Aim High\n";
-    Descripion += "Achieve Higher";
-    ImGui::InputTextMultiline(Descripion.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer),ImVec2(400,100));
-    ImGui::Separator();
-
-    if (ImGui::Button("Save Entry"))
+void GoalContainer::drawSummary()
+{
+    const std::vector<GoalEntry>& goals = getEntryCon();
+    if (goals.empty())
     {
-        GoalEntry entry(getBackID(), contentBuffer);
-        addEntry(entry);
-
-        contentBuffer[0] = '\0'; // clear the text box after saving
+        return;
     }
 
-    //show entires button that flips to either show or hide when clicked
-    if (ImGui::Button(showEntries ? "Hide Entries" : "View Entries"))
+    const std::string today = todayDate();
+
+    int thisWeek = 0;
+    int detailed = 0;
+    std::string newest;
+
+    for (const GoalEntry& goal : goals)
     {
-        showEntries = !showEntries;
-    }
-
-    if(showEntries)
-    {
-                  // the BeginChild/loop code from before
-        ImGui::Text("Goals");
-        ImGui::Separator();
-
-        ImGui::BeginChild("EntryList", ImVec2(0, 300), true); // 0 width = fill available, 300px tall, true = draw a border
-
-        for (const GoalEntry& entry : getEntryCon())
+        const std::string date = dateFromStamp(goal.time);
+        if (!date.empty())
         {
-            ImGui::Text("Goal #%d", entry.getId() + 1);
-            ImGui::TextWrapped("%s", entry.getContent().c_str()); // wraps long text instead of overflowing sideways
-            ImGui::Text("Time: %s", entry.getFormattedTime().c_str());
-            ImGui::Separator();
+            //daysBetween returns 0 for an unreadable date, which would count an
+            //old row as today, so the empty check above has to come first.
+            const int age = daysBetween(date, today);
+            if (age >= 0 && age < 7)
+            {
+                ++thisWeek;
+            }
+            if (date > newest)
+            {
+                newest = date;
+            }
         }
 
-        ImGui::EndChild();
+        if (!goal.content.empty())
+        {
+            ++detailed;
+        }
     }
 
-    //space before back
-    ImGui::Separator();
-    ImGui::Dummy(ImVec2(0.0f, 50.0f));
+    const int total = static_cast<int>(goals.size());
+    const float width = std::min(240.0f, ImGui::GetContentRegionAvail().x / 3.0f);
 
-    if (ImGui::Button("Back"))
+    char buffer[32];
+
+    std::snprintf(buffer, sizeof(buffer), "%d", total);
+    theme::statTile(buffer, total == 1 ? "goal" : "goals", theme::textPrimary, width, fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d", thisWeek);
+    theme::statTile(buffer, "added this week", thisWeek > 0 ? theme::accent : theme::textMuted,
+                    width, fontHeader);
+
+    std::snprintf(buffer, sizeof(buffer), "%d/%d", detailed, total);
+    theme::statTile(buffer, "with detail", theme::textPrimary, width, fontHeader);
+
+    //Closes the row of tiles, which each left the cursor mid-line.
+    ImGui::NewLine();
+
+    if (!newest.empty())
     {
-        return true; // tell GuiApp the user wants to leave this screen
+        theme::subtleText("Last added %s", prettyDate(newest).c_str());
     }
-    
-    return false;
+
+    theme::sectionBreak();
+}
+
+void GoalContainer::drawEntry(const GoalEntry& entry)
+{
+    //Rows written before goals had a name field have only their content, so it
+    //becomes the heading rather than leaving the card with a muted line and no
+    //title above it.
+    const bool named = !entry.goalName.empty();
+
+    if (named)
+    {
+        ImGui::TextUnformatted(entry.goalName.c_str());
+    }
+
+    if (!entry.content.empty())
+    {
+        if (named)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, theme::textMuted);
+        }
+        ImGui::TextWrapped("%s", entry.content.c_str());
+        if (named)
+        {
+            ImGui::PopStyleColor();
+        }
+    }
+
+    //"3 days ago" places a goal faster than a full timestamp does.
+    theme::subtleText("%s", relativeDay(entry.time).c_str());
 }
