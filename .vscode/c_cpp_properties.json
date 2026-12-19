@@ -1,0 +1,26 @@
+{
+    "version": 4,
+    "configurations": [
+        {
+            "name": "Mac",
+            // Points IntelliSense at the real build. compile_commands.json is
+            // written by CMake (CMAKE_EXPORT_COMPILE_COMMANDS) and lists the
+            // exact flags and include paths used for each file, so headers
+            // resolve the same way they do when compiling.
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+            "cStandard": "c17",
+            "cppStandard": "c++17",
+
+            // Fallbacks for files not yet in compile_commands.json, e.g. a
+            // header in a brand new folder before CMake has been re-run.
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/src/**",
+                "${workspaceFolder}/build/_deps/imgui-src",
+                "${workspaceFolder}/build/_deps/imgui-src/backends",
+                "${workspaceFolder}/build/_deps/glfw-src/include",
+                "${workspaceFolder}/build/_deps/sqlitecpp-src/include"
+            ]
+        }
+    ]
+}

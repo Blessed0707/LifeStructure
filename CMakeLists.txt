@@ -4,6 +4,11 @@ project(LifeStructure)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
+# Writes build/compile_commands.json: the exact compiler command for every file.
+# Editors read it to resolve includes, so IntelliSense matches the real build
+# instead of guessing at header locations.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 include(FetchContent)
 
 # ============================================================

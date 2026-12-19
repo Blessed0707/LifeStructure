@@ -69,6 +69,22 @@ Run it from `build/` so the relative path to `assets/fonts` resolves. The
 database is created as `LifeStructure.db` in the working directory on first
 launch.
 
+### Editing in VS Code
+
+`.vscode/tasks.json` and `launch.json` are committed, so **Build** (`Cmd+Shift+B`)
+and the debug configurations work after a clone. The build task re-runs CMake
+first, which matters because `CMakeLists.txt` globs `src/*.cpp` at configure
+time — a newly added `.cpp` is invisible to the build until CMake runs again.
+
+IntelliSense reads `build/compile_commands.json`, written by CMake, so headers
+resolve exactly as they do in a real compile. Configure once before expecting
+includes to resolve.
+
+> If the C/C++ extension ever offers to generate a build task for you, decline
+> it. It writes a "compile the active file" task that invokes `clang` on one
+> source file with no include paths, which cannot build this project and will
+> fail on the first `#include`.
+
 ### Tests
 
 ```bash
