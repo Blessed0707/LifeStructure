@@ -1,0 +1,53 @@
+name: build
+
+# Runs on pushes and pull requests to the long-lived branches. The checks need
+# no display, so they run headless on a plain runner.
+on:
+  push:
+    branches: [main, SQLDB]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Don't cancel the other platform when one fails -- it's useful to see
+      # whether a break is platform-specific.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # GLFW needs the X11/Wayland and OpenGL development headers to build.
+      # macOS already has its own windowing frameworks.
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libxkbcommon-dev libwayland-dev pkg-config
+
+      # ImGui, GLFW and SQLiteCpp are pulled in by FetchContent, so caching the
+      # _deps directory saves re-cloning them on every run.
+      - name: Cache fetched dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-deps-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # --checks-only exits before any window is created, so this works on a
+      # headless runner.
+      - name: Run checks
+        working-directory: build
+        run: ./TestSuite --checks-only

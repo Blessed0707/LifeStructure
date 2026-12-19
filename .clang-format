@@ -1,0 +1,34 @@
+# Matches the style already used in this project: Allman braces, four spaces,
+# pointers bound to the type. Run `clang-format -i <file>` or enable
+# format-on-save in your editor.
+---
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Braces on their own line, which is what the existing code does.
+BreakBeforeBraces: Allman
+
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+
+# int* p, not int *p
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+AccessModifierOffset: -4
+IndentCaseLabels: true
+NamespaceIndentation: None
+
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+
+AlwaysBreakTemplateDeclarations: Yes
+SpaceAfterTemplateKeyword: true
+
+# Leave existing comment blocks alone rather than rewrapping them.
+ReflowComments: false
+SortIncludes: false
