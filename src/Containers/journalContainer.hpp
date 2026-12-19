@@ -31,7 +31,8 @@ public:
     //term ui specific
 
 protected:
-    std::string title() const override;
+    std::string subtitle() const override;
+    std::string entryNoun() const override;
 
     void drawEditor() override;
     JournalEntry buildEntry() const override;

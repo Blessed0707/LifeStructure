@@ -6,32 +6,31 @@ std::string GoalContainer::name() const
     return "Goals";
 }
 
-std::string GoalContainer::title() const
+std::string GoalContainer::entryNoun() const
 {
-    return "Welcome To Goals";
+    return "goal";
 }
 
 std::string GoalContainer::subtitle() const
 {
-    return "Improve Your Future one Goal at a Time";
-}
-
-std::string GoalContainer::entryNoun() const
-{
-    return "Goal";
+    const int count = getEntryConSize();
+    return (count == 1) ? "1 goal" : std::to_string(count) + " goals";
 }
 
 void GoalContainer::drawEditor()
 {
-    ImGui::Text("Write a Goal");
+    //Hints inside the fields rather than labels beside them: the field says
+    //what it is, so nothing has to be explained twice.
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextWithHint("##name", "Goal", nameBuffer, IM_ARRAYSIZE(nameBuffer));
 
-    ImGui::InputText("Goal Name", nameBuffer, IM_ARRAYSIZE(nameBuffer));
-
-    std::string description = "Write Your Life Goals\n\n";
-    description += "Aim High\n";
-    description += "Achieve Higher";
-    ImGui::InputTextMultiline(description.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer),
-                              ImVec2(400, 100));
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextMultiline("##content", contentBuffer, IM_ARRAYSIZE(contentBuffer),
+                              ImVec2(0, 90));
+    if (contentBuffer[0] == '\0')
+    {
+        theme::subtleText("Optional detail");
+    }
 }
 
 GoalEntry GoalContainer::buildEntry() const
@@ -50,9 +49,13 @@ void GoalContainer::drawEntry(const GoalEntry& entry)
 {
     if (!entry.goalName.empty())
     {
-        ImGui::Text("Name: %s", entry.goalName.c_str());
+        ImGui::TextUnformatted(entry.goalName.c_str());
     }
-    ImGui::TextWrapped("%s",
-                       entry.content.c_str()); // wraps long text instead of overflowing sideways
-    ImGui::Text("Time: %s", entry.time.c_str());
+
+    if (!entry.content.empty())
+    {
+        theme::mutedText("%s", entry.content.c_str());
+    }
+
+    theme::subtleText("%s", entry.time.c_str());
 }

@@ -1,6 +1,36 @@
 #include "theme.hpp"
 #include <cstdarg>
 
+namespace
+{
+
+//Draws formatted text in a given colour. Shared by mutedText and subtleText.
+void colouredTextV(const ImVec4& colour, const char* fmt, va_list args)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, colour);
+    ImGui::TextV(fmt, args);
+    ImGui::PopStyleColor();
+}
+
+//A text-only button that only shows a surface on hover. Used for both the
+//neutral and destructive low-emphasis buttons.
+bool quietButton(const char* label, const ImVec4& textColour, const ImVec4& hoverColour)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, textColour);
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, hoverColour);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, hoverColour);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8, 5));
+
+    const bool clicked = ImGui::Button(label);
+
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(4);
+    return clicked;
+}
+
+} // namespace
+
 namespace theme
 {
 
@@ -9,42 +39,46 @@ void apply()
     ImGuiStyle& style = ImGui::GetStyle();
 
     // ---- shape ----
-    style.WindowRounding = 0.0f; //the window fills the screen, so no corners to round
-    style.ChildRounding = 8.0f;
-    style.FrameRounding = 6.0f;
-    style.PopupRounding = 6.0f;
-    style.ScrollbarRounding = 8.0f;
-    style.GrabRounding = 6.0f;
-    style.TabRounding = 6.0f;
+    //Softer corners than ImGui's default, consistent across every widget. The
+    //window fills the screen, so it has no corners to round.
+    style.WindowRounding = 0.0f;
+    style.ChildRounding = 10.0f;
+    style.FrameRounding = 8.0f;
+    style.PopupRounding = 10.0f;
+    style.ScrollbarRounding = 10.0f;
+    style.GrabRounding = 8.0f;
+    style.TabRounding = 8.0f;
 
     // ---- borders ----
-    //One hairline border on raised blocks reads as depth; borders on every
-    //frame reads as a form from 1998.
+    //One hairline on raised surfaces reads as depth. A border on every input
+    //reads as a form from 1998, so frames have none.
     style.WindowBorderSize = 0.0f;
     style.ChildBorderSize = 1.0f;
     style.FrameBorderSize = 0.0f;
     style.PopupBorderSize = 1.0f;
 
     // ---- spacing ----
-    style.WindowPadding = ImVec2(28, 24);
-    style.FramePadding = ImVec2(14, 9);
-    style.ItemSpacing = ImVec2(12, 10);
-    style.ItemInnerSpacing = ImVec2(8, 6);
-    style.CellPadding = ImVec2(10, 8);
-    style.IndentSpacing = 20.0f;
-    style.ScrollbarSize = 12.0f;
-    style.GrabMinSize = 10.0f;
+    //Generous and even. Cramped spacing is most of what makes an interface feel
+    //unfinished.
+    style.WindowPadding = ImVec2(32, 28);
+    style.FramePadding = ImVec2(14, 10);
+    style.ItemSpacing = ImVec2(12, 12);
+    style.ItemInnerSpacing = ImVec2(10, 8);
+    style.CellPadding = ImVec2(12, 10);
+    style.IndentSpacing = 22.0f;
+    style.ScrollbarSize = 10.0f;
+    style.GrabMinSize = 12.0f;
 
-    //Left-align window titles and centre nothing by accident.
     style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
     style.ButtonTextAlign = ImVec2(0.5f, 0.5f);
+    style.SelectableTextAlign = ImVec2(0.0f, 0.5f);
 
     // clang-format off
     // ---- colours ----
     ImVec4* c = style.Colors;
 
     c[ImGuiCol_Text]                 = textPrimary;
-    c[ImGuiCol_TextDisabled]         = textMuted;
+    c[ImGuiCol_TextDisabled]         = textSubtle;
 
     c[ImGuiCol_WindowBg]             = bgBase;
     c[ImGuiCol_ChildBg]              = bgCard;
@@ -62,12 +96,13 @@ void apply()
     c[ImGuiCol_TitleBgCollapsed]     = bgPanel;
     c[ImGuiCol_MenuBarBg]            = bgPanel;
 
+    //An invisible track, so the scrollbar is only its thumb.
     c[ImGuiCol_ScrollbarBg]          = ImVec4(0, 0, 0, 0);
     c[ImGuiCol_ScrollbarGrab]        = border;
-    c[ImGuiCol_ScrollbarGrabHovered] = textMuted;
+    c[ImGuiCol_ScrollbarGrabHovered] = textSubtle;
     c[ImGuiCol_ScrollbarGrabActive]  = accent;
 
-    c[ImGuiCol_CheckMark]            = accent;
+    c[ImGuiCol_CheckMark]            = ImVec4(1, 1, 1, 1);
     c[ImGuiCol_SliderGrab]           = accent;
     c[ImGuiCol_SliderGrabActive]     = accentActive;
 
@@ -75,20 +110,21 @@ void apply()
     c[ImGuiCol_ButtonHovered]        = accentHover;
     c[ImGuiCol_ButtonActive]         = accentActive;
 
-    c[ImGuiCol_Header]               = accentMuted;
-    c[ImGuiCol_HeaderHovered]        = accentHover;
-    c[ImGuiCol_HeaderActive]         = accentActive;
+    //Selectables in the sidebar: a tinted wash rather than a solid block.
+    c[ImGuiCol_Header]               = accentGhost;
+    c[ImGuiCol_HeaderHovered]        = bgInputHover;
+    c[ImGuiCol_HeaderActive]         = accentGhost;
 
     c[ImGuiCol_Separator]            = border;
     c[ImGuiCol_SeparatorHovered]     = accent;
     c[ImGuiCol_SeparatorActive]      = accentActive;
 
     c[ImGuiCol_ResizeGrip]           = ImVec4(0, 0, 0, 0);
-    c[ImGuiCol_ResizeGripHovered]    = accentMuted;
+    c[ImGuiCol_ResizeGripHovered]    = accentGhost;
     c[ImGuiCol_ResizeGripActive]     = accent;
 
     c[ImGuiCol_Tab]                  = bgPanel;
-    c[ImGuiCol_TabHovered]           = accentHover;
+    c[ImGuiCol_TabHovered]           = accentGhost;
     c[ImGuiCol_TabSelected]          = accent;
     c[ImGuiCol_TabDimmed]            = bgPanel;
     c[ImGuiCol_TabDimmedSelected]    = accentActive;
@@ -102,12 +138,12 @@ void apply()
     c[ImGuiCol_TableBorderStrong]    = border;
     c[ImGuiCol_TableBorderLight]     = border;
     c[ImGuiCol_TableRowBg]           = ImVec4(0, 0, 0, 0);
-    c[ImGuiCol_TableRowBgAlt]        = ImVec4(1, 1, 1, 0.02f);
+    c[ImGuiCol_TableRowBgAlt]        = ImVec4(1, 1, 1, 0.015f);
 
-    c[ImGuiCol_TextSelectedBg]       = accentMuted;
+    c[ImGuiCol_TextSelectedBg]       = accentGhost;
     c[ImGuiCol_NavHighlight]         = accent;
-    c[ImGuiCol_DragDropTarget]       = warning;
-    c[ImGuiCol_ModalWindowDimBg]     = ImVec4(0.0f, 0.0f, 0.0f, 0.55f);
+    c[ImGuiCol_DragDropTarget]       = accent;
+    c[ImGuiCol_ModalWindowDimBg]     = ImVec4(0.0f, 0.0f, 0.0f, 0.60f);
     // clang-format on
 }
 
@@ -115,22 +151,111 @@ void mutedText(const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
-    ImGui::PushStyleColor(ImGuiCol_Text, textMuted);
-    ImGui::TextV(fmt, args);
-    ImGui::PopStyleColor();
+    colouredTextV(textMuted, fmt, args);
     va_end(args);
 }
 
-void sectionBreak()
+void subtleText(const char* fmt, ...)
 {
-    verticalSpace(8.0f);
-    ImGui::Separator();
-    verticalSpace(8.0f);
+    va_list args;
+    va_start(args, fmt);
+    colouredTextV(textSubtle, fmt, args);
+    va_end(args);
+}
+
+bool cardBegin(const char* id, float height)
+{
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(18, 16));
+
+    //AutoResizeY only takes effect when the height is left at zero.
+    ImGuiChildFlags flags = ImGuiChildFlags_Border;
+    if (height == 0.0f)
+    {
+        flags |= ImGuiChildFlags_AutoResizeY;
+    }
+
+    const bool visible = ImGui::BeginChild(id, ImVec2(0, height), flags);
+    ImGui::PopStyleVar();
+    return visible;
+}
+
+void cardEnd()
+{
+    ImGui::EndChild();
+}
+
+void rightAlign(float itemWidth)
+{
+    const float available = ImGui::GetContentRegionAvail().x;
+    if (available > itemWidth)
+    {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + available - itemWidth);
+    }
 }
 
 void verticalSpace(float height)
 {
     ImGui::Dummy(ImVec2(0.0f, height));
+}
+
+void sectionBreak()
+{
+    verticalSpace(6.0f);
+    ImGui::Separator();
+    verticalSpace(6.0f);
+}
+
+void badge(const char* text, const ImVec4& colour)
+{
+    const ImVec2 textSize = ImGui::CalcTextSize(text);
+    const ImVec2 padding(10.0f, 4.0f);
+    const ImVec2 size(textSize.x + padding.x * 2.0f, textSize.y + padding.y * 2.0f);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+
+    //A tinted wash of the same hue behind the text, rather than a solid fill,
+    //so a row of badges does not shout.
+    ImVec4 wash = colour;
+    wash.w = 0.16f;
+
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y),
+                        ImGui::GetColorU32(wash), size.y * 0.5f);
+    draw->AddText(ImVec2(origin.x + padding.x, origin.y + padding.y), ImGui::GetColorU32(colour),
+                  text);
+
+    //Reserve the space so the items after it lay out around the pill.
+    ImGui::Dummy(size);
+}
+
+bool ghostButton(const char* label)
+{
+    return quietButton(label, textMuted, bgInputHover);
+}
+
+bool dangerButton(const char* label)
+{
+    ImVec4 wash = danger;
+    wash.w = 0.18f;
+    return quietButton(label, danger, wash);
+}
+
+void progress(float fraction, const std::string& overlay, float width)
+{
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, accent);
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, bgInput);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 6.0f);
+
+    //A slim bar with the label beside it, rather than text crammed inside.
+    ImGui::ProgressBar(fraction, ImVec2(width, 10.0f), "");
+
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
+
+    if (!overlay.empty())
+    {
+        ImGui::SameLine();
+        mutedText("%s", overlay.c_str());
+    }
 }
 
 } // namespace theme

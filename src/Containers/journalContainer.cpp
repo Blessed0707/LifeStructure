@@ -7,9 +7,15 @@ std::string JournalContainer::name() const
     return "Journal";
 }
 
-std::string JournalContainer::title() const
+std::string JournalContainer::entryNoun() const
 {
-    return "Welcome to your Journal";
+    return "entry";
+}
+
+std::string JournalContainer::subtitle() const
+{
+    const int count = getEntryConSize();
+    return (count == 1) ? "1 entry" : std::to_string(count) + " entries";
 }
 
 // ---------------------------------------------------------------------------
@@ -18,19 +24,19 @@ std::string JournalContainer::title() const
 
 void JournalContainer::drawEditor()
 {
-    ImGui::Text("Write an Entry");
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextMultiline("##content", contentBuffer, IM_ARRAYSIZE(contentBuffer),
+                              ImVec2(0, 140));
+    if (contentBuffer[0] == '\0')
+    {
+        theme::subtleText("What happened today?");
+    }
 
-    std::string journalDescripion = "Write about your day\n";
-    journalDescripion += "Think through problems\n";
-    journalDescripion += "Brainstorm Ideas\n";
-    journalDescripion += "Organize Your Thoughts\n";
-    journalDescripion += "Improve Your Life!";
+    theme::verticalSpace(2.0f);
 
-    ImGui::InputTextMultiline(journalDescripion.c_str(), contentBuffer,
-                              IM_ARRAYSIZE(contentBuffer));
-
-    ImGui::Separator();
-    ImGui::Text("Mood:");
+    //Radio buttons on one line read as a single choice, which is what it is.
+    theme::mutedText("Mood");
+    ImGui::SameLine();
     ImGui::RadioButton("Happy", &moodChoice, 0);
     ImGui::SameLine();
     ImGui::RadioButton("Neutral", &moodChoice, 1);
@@ -51,10 +57,18 @@ void JournalContainer::clearEditor()
 
 void JournalContainer::drawEntry(const JournalEntry& entry)
 {
-    ImGui::TextWrapped("%s",
-                       entry.content.c_str()); // wraps long text instead of overflowing sideways
-    ImGui::Text("Mood: %s", moodToString(entry.mood).c_str());
-    ImGui::Text("Time: %s", entry.time.c_str());
+    //The mood is a colour as much as a word, so it carries at a glance.
+    const ImVec4 tint = (entry.mood == Mood::Happy) ? theme::success
+                        : (entry.mood == Mood::Sad) ? theme::warning
+                                                    : theme::textMuted;
+    theme::badge(moodToString(entry.mood).c_str(), tint);
+
+    if (!entry.content.empty())
+    {
+        ImGui::TextWrapped("%s", entry.content.c_str());
+    }
+
+    theme::subtleText("%s", entry.time.c_str());
 }
 
 // ---------------------------------------------------------------------------

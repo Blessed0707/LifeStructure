@@ -9,20 +9,15 @@ std::string HabitContainer::name() const
     return "Habits";
 }
 
-std::string HabitContainer::title() const
+std::string HabitContainer::entryNoun() const
 {
-    return "Welcome To Habits";
+    return "habit";
 }
 
 std::string HabitContainer::subtitle() const
 {
     //A daily checklist should say which day it is checking off.
-    return "Today is " + prettyDate(todayDate());
-}
-
-std::string HabitContainer::entryNoun() const
-{
-    return "Habit";
+    return prettyDate(todayDate());
 }
 
 // ---------------------------------------------------------------------------
@@ -139,21 +134,16 @@ bool HabitContainer::deleteEntry(int id)
 
 void HabitContainer::drawEditor()
 {
-    ImGui::Text("Build a Habit");
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextWithHint("##name", "Habit", nameBuffer, IM_ARRAYSIZE(nameBuffer));
 
-    ImGui::InputText("Habit Name", nameBuffer, IM_ARRAYSIZE(nameBuffer));
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextWithHint("##reward", "Reward", rewardBuffer, IM_ARRAYSIZE(rewardBuffer));
 
-    std::string description = "What are you building?\n\n";
-    description += "Small, Daily, Repeatable";
-    ImGui::InputTextMultiline(description.c_str(), contentBuffer, IM_ARRAYSIZE(contentBuffer),
-                              ImVec2(400, 80));
-
-    ImGui::InputInt("Days in a Row for the Reward", &targetInput);
-    //A target below one can never be met and would divide by zero in the
-    //progress bar.
+    ImGui::SetNextItemWidth(120.0f);
+    ImGui::InputInt("days to earn it", &targetInput);
+    //A target below one can never be met and would divide by zero below.
     targetInput = std::max(1, targetInput);
-
-    ImGui::InputText("Reward", rewardBuffer, IM_ARRAYSIZE(rewardBuffer));
 }
 
 HabitEntry HabitContainer::buildEntry() const
@@ -176,76 +166,66 @@ void HabitContainer::clearEditor()
 
 void HabitContainer::drawRecentDays(int habitId, const std::string& today) const
 {
-    ImGui::Text("Last 7 days:");
-    ImGui::SameLine();
+    //Seven small squares, oldest on the left, drawn rather than written: a
+    //glanceable week beats a sentence describing one.
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const float box = 13.0f;
+    const float gap = 5.0f;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
 
-    //Oldest first, so the row reads left to right like a calendar.
     for (int offset = 6; offset >= 0; --offset)
     {
         const std::string day = addDays(today, -offset);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(isDoneOn(habitId, day) ? "[x]" : "[ ]");
+        const bool done = isDoneOn(habitId, day);
 
-        if (ImGui::IsItemHovered())
+        const float x = origin.x + static_cast<float>(6 - offset) * (box + gap);
+        const ImVec2 min(x, origin.y);
+        const ImVec2 max(x + box, origin.y + box);
+
+        ImVec4 fill = done ? theme::success : theme::bgInput;
+        if (!done)
         {
-            ImGui::SetTooltip("%s", prettyDate(day).c_str());
+            fill.w = 1.0f;
         }
+        draw->AddRectFilled(min, max, ImGui::GetColorU32(fill), 3.0f);
+    }
+
+    ImGui::Dummy(ImVec2(7.0f * (box + gap), box));
+    if (ImGui::IsItemHovered())
+    {
+        ImGui::SetTooltip("The last 7 days");
     }
 }
 
 void HabitContainer::drawProgress(const HabitEntry& entry, const HabitStats& stats) const
 {
-    ImGui::Text("Current streak: %d  |  Best: %d  |  Total days: %d", stats.currentStreak,
-                stats.longestStreak, stats.totalCompletions);
-
-    const bool earned = stats.currentStreak >= entry.targetStreak;
-
     //targetStreak is clamped to at least 1 when a habit is created, so this
     //cannot divide by zero. Older rows are guarded anyway.
     const int target = std::max(1, entry.targetStreak);
-    const float progress =
+    const float fraction =
         std::min(1.0f, static_cast<float>(stats.currentStreak) / static_cast<float>(target));
 
-    char overlay[64];
-    std::snprintf(overlay, sizeof(overlay), "%d / %d days", stats.currentStreak, target);
-    ImGui::ProgressBar(progress, ImVec2(260, 0), overlay);
+    char label[48];
+    std::snprintf(label, sizeof(label), "%d / %d", stats.currentStreak, target);
+    theme::progress(fraction, label, 180.0f);
 
-    if (entry.reward.empty())
+    if (stats.longestStreak > stats.currentStreak)
     {
-        return;
-    }
-
-    if (earned)
-    {
-        ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.0f), "Reward earned: %s",
-                           entry.reward.c_str());
-    }
-    else
-    {
-        ImGui::Text("%d more to earn: %s", entry.targetStreak - stats.currentStreak,
-                    entry.reward.c_str());
+        ImGui::SameLine();
+        theme::subtleText("best %d", stats.longestStreak);
     }
 }
 
 void HabitContainer::drawEntry(const HabitEntry& entry)
 {
-    //Every habit draws the same widget labels, so without a unique scope ImGui
-    //would treat every checkbox as the same widget and they would all toggle
-    //together. The database id is unique per habit, so it makes the scope.
-    ImGui::PushID(entry.id);
-
     const std::string today = todayDate();
     const HabitStats stats = computeStats(datesFor(entry.id), today);
-
-    if (!entry.habitName.empty())
-    {
-        ImGui::Text("%s", entry.habitName.c_str());
-    }
+    const bool earned = stats.currentStreak >= entry.targetStreak;
 
     //In an immediate-mode GUI the checkbox reports the click in the same call
     //that draws it, which is why drawEntry cannot be const.
     bool doneToday = isDoneOn(entry.id, today);
-    if (ImGui::Checkbox("Done today", &doneToday))
+    if (ImGui::Checkbox("##done", &doneToday))
     {
         if (doneToday)
         {
@@ -257,13 +237,39 @@ void HabitContainer::drawEntry(const HabitEntry& entry)
         }
     }
 
-    drawProgress(entry, stats);
-    drawRecentDays(entry.id, today);
-
-    if (!entry.content.empty())
+    ImGui::SameLine();
+    if (!entry.habitName.empty())
     {
-        ImGui::TextWrapped("%s", entry.content.c_str());
+        ImGui::TextUnformatted(entry.habitName.c_str());
     }
 
-    ImGui::PopID();
+    //A streak worth noticing gets a pill; a cold one stays quiet.
+    if (stats.currentStreak > 0)
+    {
+        char streak[32];
+        std::snprintf(streak, sizeof(streak), "%d day%s", stats.currentStreak,
+                      stats.currentStreak == 1 ? "" : "s");
+        ImGui::SameLine();
+        theme::badge(streak, earned ? theme::success : theme::accent);
+    }
+
+    theme::verticalSpace(2.0f);
+    drawProgress(entry, stats);
+    theme::verticalSpace(2.0f);
+    drawRecentDays(entry.id, today);
+
+    if (!entry.reward.empty())
+    {
+        if (earned)
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, theme::success);
+            ImGui::Text("Earned: %s", entry.reward.c_str());
+            ImGui::PopStyleColor();
+        }
+        else
+        {
+            theme::subtleText("%d more for %s", entry.targetStreak - stats.currentStreak,
+                              entry.reward.c_str());
+        }
+    }
 }

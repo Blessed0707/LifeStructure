@@ -35,12 +35,8 @@ public:
     bool loadStorage() override;
 
 protected:
-    std::string title() const override;
     std::string subtitle() const override;
     std::string entryNoun() const override;
-
-    //The checklist is the point of this screen, so it is always on show.
-    bool listAlwaysShown() const override { return true; }
 
     void drawEditor() override;
     HabitEntry buildEntry() const override;

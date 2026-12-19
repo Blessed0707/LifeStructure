@@ -7,12 +7,12 @@
 
 /*
     EntryFeature<T>
-    A screen that edits and lists a table of entries.
+    A screen that lists a table of entries and adds to it.
 
-    GoalContainer and JournalContainer were the same screen twice: a title, an
-    editor, a save button, a scrolling list, a delete box and a back button.
-    Only four things actually differed between them, so those four became
-    virtual functions and everything else lives here once.
+    GoalContainer and JournalContainer were the same screen twice: a heading, an
+    editor, a save button, a list and a delete control. Only four things
+    actually differed between them, so those four became virtual functions and
+    everything else lives here once.
 
     This is the Template Method pattern: render() below owns the order of the
     steps, and calls into the derived class for the steps that vary. Compare it
@@ -24,6 +24,10 @@
 
     A derived class supplies the four hooks under "the parts that differ" and
     gets the rest for free.
+
+    Layout: the list is what you came for, so it is always on screen. Adding is
+    behind a single button, and deleting is a control on the record itself
+    rather than a form that asks you to type its id.
 */
 template <typename T>
 class EntryFeature : public Feature
@@ -54,20 +58,21 @@ protected:
     //Resets the input widgets after a successful save.
     virtual void clearEditor() = 0;
 
-    //Draws one entry in the list. The id line is already drawn by render().
+    //Draws one entry in the list.
     //Not const: in an immediate-mode GUI, drawing a widget and handling the
     //click on it are the same call, so a row that contains a checkbox has to be
     //able to write. Features that only display their rows simply do not.
     virtual void drawEntry(const T& entry) = 0;
 
-    // ---- wording, with defaults that most features can keep ----
-    virtual std::string title() const { return "Welcome To " + name(); }
-    virtual std::string subtitle() const { return ""; }
-    virtual std::string entryNoun() const { return "Entry"; }
+    // ---- wording, kept short ----
 
-    //Features where the list IS the point (a daily checklist) show it straight
-    //away and drop the show/hide button; the write-once features keep theirs.
-    virtual bool listAlwaysShown() const { return false; }
+    //One line under the heading, or "" for none. Not a tagline -- somewhere to
+    //put the day's date or a count that is worth knowing at a glance.
+    virtual std::string subtitle() const { return ""; }
+
+    //Singular, lower case: "habit", "goal". Used in the add button and the
+    //empty state, so it reads as "New habit" and "No habits yet".
+    virtual std::string entryNoun() const { return "entry"; }
 
     // ---- shared behaviour ----
     void addEntry(const T& entry) { entryContainer.push_back(entry); }
@@ -87,10 +92,16 @@ private:
     std::vector<T> entryContainer;
     Table<T>& storage;
 
-    //GUI state that every one of these screens needs.
-    bool showEntries = false;
-    bool showDeleteMenu = false;
-    int deleteIdInput = 0;
+    //The editor is collapsed until asked for, so the screen opens on the list.
+    bool showEditor = false;
+
+    //Which record is awaiting delete confirmation; 0 for none. Confirming in
+    //place beats a separate form, and beats deleting on one click.
+    int pendingDeleteId = 0;
+
+    void drawHeader();
+    void drawEditorCard();
+    void drawList();
 
     //Drops the entry with this id from the in-memory list. Ids come from
     //SQLite, so they are matched rather than used as an index.
@@ -100,10 +111,47 @@ private:
 template <typename T>
 void EntryFeature<T>::render()
 {
-    // ---- page heading ----
+    drawHeader();
+
+    if (showEditor)
+    {
+        drawEditorCard();
+        theme::verticalSpace(4.0f);
+    }
+
+    drawList();
+
+    //Room below the last card so it is not flush against the window edge.
+    theme::verticalSpace(24.0f);
+}
+
+template <typename T>
+void EntryFeature<T>::drawHeader()
+{
     ImGui::PushFont(fontTitle);
-    ImGui::Text("%s", title().c_str());
+    ImGui::Text("%s", name().c_str());
     ImGui::PopFont();
+
+    //The add button sits on the heading line, at the right edge.
+    const std::string addLabel = showEditor ? "Cancel" : "New " + entryNoun();
+    const float buttonWidth =
+        ImGui::CalcTextSize(addLabel.c_str()).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+
+    ImGui::SameLine();
+    theme::rightAlign(buttonWidth);
+
+    if (showEditor)
+    {
+        if (theme::ghostButton(addLabel.c_str()))
+        {
+            showEditor = false;
+        }
+    }
+    else if (ImGui::Button(addLabel.c_str()))
+    {
+        showEditor = true;
+        pendingDeleteId = 0;
+    }
 
     const std::string sub = subtitle();
     if (!sub.empty())
@@ -112,16 +160,16 @@ void EntryFeature<T>::render()
     }
 
     theme::sectionBreak();
+}
 
-    // ---- editor, in a card ----
-    //A bordered block groups the inputs and the save button into one object
-    //instead of leaving them loose on the page.
-    ImGui::BeginChild("##editor", ImVec2(0, 0),
-                      ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY);
+template <typename T>
+void EntryFeature<T>::drawEditorCard()
+{
+    theme::cardBegin("##editor");
 
     drawEditor();
 
-    theme::verticalSpace(4.0f);
+    theme::verticalSpace(6.0f);
 
     if (ImGui::Button("Save"))
     {
@@ -133,94 +181,73 @@ void EntryFeature<T>::render()
         {
             addEntry(entry);
             clearEditor();
+            showEditor = false;
         }
     }
 
-    ImGui::EndChild();
+    theme::cardEnd();
+}
 
-    theme::verticalSpace(16.0f);
-
-    // ---- list heading, with a count and the show/hide control ----
-    ImGui::PushFont(fontHeader);
-    ImGui::Text("%s", name().c_str());
-    ImGui::PopFont();
-
-    ImGui::SameLine();
-    theme::mutedText("(%d)", getEntryConSize());
-
-    if (!listAlwaysShown())
+template <typename T>
+void EntryFeature<T>::drawList()
+{
+    if (entryContainer.empty())
     {
-        ImGui::SameLine();
-        if (ImGui::SmallButton(showEntries ? "Hide" : "Show"))
-        {
-            showEntries = !showEntries;
-        }
+        theme::mutedText("No %ss yet.", entryNoun().c_str());
+        return;
     }
 
-    theme::verticalSpace(6.0f);
-
-    if (showEntries || listAlwaysShown())
+    for (const T& entry : entryContainer)
     {
-        if (entryContainer.empty())
+        //Scopes every widget in the card to this record, so identical labels on
+        //different rows are not treated as the same widget.
+        ImGui::PushID(entry.id);
+        theme::cardBegin("##card");
+
+        drawEntry(entry);
+
+        //Footer: the id recedes on the left, the delete control sits right.
+        theme::verticalSpace(2.0f);
+
+        if (pendingDeleteId == entry.id)
         {
-            theme::mutedText("Nothing here yet. Add your first %s above.", entryNoun().c_str());
+            theme::mutedText("Delete this %s?", entryNoun().c_str());
+            ImGui::SameLine();
+            if (theme::dangerButton("Delete"))
+            {
+                deleteEntry(entry.id);
+                pendingDeleteId = 0;
+                //The vector just changed under this loop, so stop iterating it.
+                theme::cardEnd();
+                ImGui::PopID();
+                return;
+            }
+            ImGui::SameLine();
+            if (theme::ghostButton("Keep"))
+            {
+                pendingDeleteId = 0;
+            }
+        }
+        else
+        {
+            theme::subtleText("#%d", entry.id);
+
+            const float removeWidth =
+                ImGui::CalcTextSize("Remove").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+            ImGui::SameLine();
+            theme::rightAlign(removeWidth);
+
+            if (theme::ghostButton("Remove"))
+            {
+                pendingDeleteId = entry.id;
+            }
         }
 
-        for (const T& entry : entryContainer)
-        {
-            //Each entry is its own card, so rows read as separate objects
-            //rather than one wall of text divided by lines.
-            ImGui::PushID(entry.id);
-            ImGui::BeginChild("##entry", ImVec2(0, 0),
-                              ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY);
+        theme::cardEnd();
+        ImGui::PopID();
 
-            //entry.id is the database id, so it is shown as-is and can be typed
-            //straight into the delete box below.
-            theme::mutedText("%s #%d", entryNoun().c_str(), entry.id);
-            drawEntry(entry);
-
-            ImGui::EndChild();
-            ImGui::PopID();
-
-            theme::verticalSpace(8.0f);
-        }
+        theme::verticalSpace(10.0f);
     }
-
-    // ---- delete ----
-    theme::verticalSpace(8.0f);
-
-    if (ImGui::SmallButton(showDeleteMenu ? "Cancel delete" : "Delete a record"))
-    {
-        showDeleteMenu = !showDeleteMenu;
-    }
-
-    if (showDeleteMenu)
-    {
-        theme::verticalSpace(4.0f);
-        ImGui::BeginChild("##delete", ImVec2(0, 0),
-                          ImGuiChildFlags_Border | ImGuiChildFlags_AutoResizeY);
-
-        theme::mutedText("Deleting cannot be undone.");
-
-        ImGui::SetNextItemWidth(160.0f);
-        ImGui::InputInt("ID to delete", &deleteIdInput);
-
-        if (ImGui::Button("Delete"))
-        {
-            deleteEntry(deleteIdInput);
-            showDeleteMenu = false;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Keep it"))
-        {
-            showDeleteMenu = false;
-        }
-
-        ImGui::EndChild();
-    }
-
-    //Breathing room at the bottom so the last card is not flush against the edge.
-    theme::verticalSpace(24.0f);
 }
 
 template <typename T>

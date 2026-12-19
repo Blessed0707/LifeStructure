@@ -5,7 +5,7 @@
 /*
     GoalContainer
     The Goals screen. Everything structural -- holding the entries, saving,
-    loading, the list, the delete box, the back button -- comes from
+    loading, the list, the remove control -- comes from
     EntryFeature<GoalEntry>. What is left here is only what makes Goals
     different from any other entry screen: the wording, the name field, and
     how a goal is built and drawn.
@@ -18,7 +18,6 @@ public:
     std::string name() const override;
 
 protected:
-    std::string title() const override;
     std::string subtitle() const override;
     std::string entryNoun() const override;
 

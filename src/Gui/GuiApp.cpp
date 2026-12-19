@@ -137,15 +137,15 @@ void GuiApp::renderSidebar()
     ImGui::PushStyleColor(ImGuiCol_ChildBg, theme::bgPanel);
     ImGui::BeginChild("##sidebar", ImVec2(kSidebarWidth, 0), ImGuiChildFlags_None);
 
-    theme::verticalSpace(4.0f);
+    theme::verticalSpace(2.0f);
 
-    ImGui::PushFont(fontTitle);
+    //The product name only, at header weight. A tagline here would be the
+    //first thing read on every screen and says nothing useful after the first.
+    ImGui::PushFont(fontHeader);
     ImGui::Text("LifeStructure");
     ImGui::PopFont();
 
-    theme::mutedText("Build the day on purpose");
-
-    theme::sectionBreak();
+    theme::verticalSpace(14.0f);
 
     ImGui::PushFont(fontBody);
     for (int i = 0; i < static_cast<int>(features.size()); ++i)
@@ -154,13 +154,27 @@ void GuiApp::renderSidebar()
         ImGui::PushID(i);
 
         const bool isActive = (i == activeScreen);
+
+        //A solid accent bar marks the active screen. The tinted Selectable
+        //alone is quiet enough to be missed at a glance.
+        const ImVec2 rowStart = ImGui::GetCursorScreenPos();
+
         if (ImGui::Selectable(features[i]->name().c_str(), isActive, ImGuiSelectableFlags_None,
-                              ImVec2(0, 34)))
+                              ImVec2(0, 36)))
         {
             if (!isActive)
             {
                 selectScreen(i);
             }
+        }
+
+        if (isActive)
+        {
+            const float height = ImGui::GetItemRectSize().y;
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                ImVec2(rowStart.x - 12.0f, rowStart.y + 6.0f),
+                ImVec2(rowStart.x - 9.0f, rowStart.y + height - 6.0f),
+                ImGui::GetColorU32(theme::accent), 2.0f);
         }
 
         ImGui::PopID();
