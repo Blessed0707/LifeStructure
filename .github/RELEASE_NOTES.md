@@ -16,11 +16,24 @@ Silicon and Intel — there is nothing to choose between.
 
 ## Running it
 
-**macOS** — unzip, drag `LifeStructure.app` to your Applications folder, then
-**right-click it and choose Open** the first time. A plain double-click is
-refused, because the app is not signed with a paid Apple Developer certificate.
-Right-click → Open gives you the same warning with an Open button on it. You
-only have to do this once.
+**macOS** — unzip and drag `LifeStructure.app` to your Applications folder.
+The first launch is blocked, because the app is not signed with a paid Apple
+Developer certificate. To allow it:
+
+1. Double-click the app. macOS refuses to open it.
+2. Go to **System Settings → Privacy & Security** and scroll to **Security**.
+3. Click **Open Anyway** next to the message about LifeStructure.
+
+You only have to do this once; after that it opens with a double-click like any
+other app. On macOS 14 and earlier you can skip the settings trip and
+**right-click → Open** instead.
+
+If you see *"LifeStructure is damaged and can't be opened"*, that is the same
+download flag with a misleading message. Clear it with:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/LifeStructure.app
+```
 
 **Linux** — extract the archive and run the launcher inside it:
 

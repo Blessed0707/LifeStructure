@@ -27,10 +27,14 @@ Grab the latest build from the
 | Mac (Apple Silicon or Intel) | `LifeStructure-macOS-universal.zip` |
 | Linux, 64-bit | `LifeStructure-linux-x86_64.tar.gz` |
 
-**macOS** — unzip, drag `LifeStructure.app` to Applications, then **right-click
-it and choose Open** the first time. A plain double-click is refused because
-the app is not signed with a paid Apple Developer certificate; right-click →
-Open gives the same warning with an Open button on it. Once only.
+**macOS** — unzip and drag `LifeStructure.app` to Applications. The first
+launch is blocked, because the app is not signed with a paid Apple Developer
+certificate. Double-click it once, then go to **System Settings → Privacy &
+Security** and click **Open Anyway** in the Security section. Once only; after
+that it opens normally. (On macOS 14 and earlier, **right-click → Open** does
+the same thing without the settings trip.) If macOS instead claims the app is
+"damaged", clear the download flag with
+`xattr -dr com.apple.quarantine /Applications/LifeStructure.app`.
 
 **Linux** — extract and run the executable inside. Keep the `assets` folder
 beside it, which is where the app loads its fonts from.
